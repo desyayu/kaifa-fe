@@ -8,4 +8,4 @@ npx lint-staged || (
 
 
 # If there are no errors, commit the changes
-echo "🎉🎉🎉🎉 Yeayy, your staged files passed Fandi's checks and commit message validation... I am committing this now. ✨🚀🏄‍♂️🍻"
+echo "🎉🎉🎉🎉 Yeayy, your staged files passed Fandi's checks... I am committing this now. ✨🚀🏄‍♂️🍻"
