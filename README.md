@@ -1,36 +1,117 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fluentra — AI-Based Language Learning Platform
+
+Frontend web application for **Fluentra**, an AI-powered language learning platform. Built with Next.js 16, TypeScript, and Tailwind CSS 4.
+
+---
+
+## Tech Stack
+
+| Layer     | Library                                   |
+| --------- | ----------------------------------------- |
+| Framework | Next.js 16, React 19                      |
+| Language  | TypeScript 5 (strict)                     |
+| Styling   | Tailwind CSS 4, clsx, tailwind-merge      |
+| State     | Zustand 5 (with localStorage persistence) |
+| Forms     | React Hook Form 7 + Zod 4                 |
+| Testing   | Jest 30, Testing Library                  |
+| Linting   | ESLint 9, Prettier 3                      |
+| Git Hooks | Husky 9, lint-staged                      |
+
+---
+
+## Project Structure
+
+```
+src/
+├── app/
+│   ├── (auth)/login/          # Login page
+│   ├── (dashboard)/dashboard/ # Protected dashboard
+│   ├── api/auth/              # Route handlers (login, logout, me)
+│   ├── layout.tsx
+│   └── page.tsx               # Redirects to /dashboard
+├── components/ui/             # Reusable UI: Button, Input, Label
+├── features/auth/             # Auth feature module
+│   ├── components/            # LoginForm
+│   ├── hooks/                 # useAuth
+│   ├── schemas/               # Zod validation schemas
+│   ├── services/              # API calls
+│   └── types/                 # TypeScript types
+├── lib/
+│   ├── api/client.ts          # HTTP client (get, post, put, delete)
+│   └── utils/cn.ts            # clsx + tailwind-merge utility
+├── stores/auth.store.ts       # Zustand auth store
+├── types/api.types.ts         # Shared API types
+└── proxy.ts                   # Middleware — route protection
+```
+
+---
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org/) v24.11.1
+- [pnpm](https://pnpm.io/) (enabled via Corepack: `corepack enable`)
+
+---
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). The root path redirects to `/dashboard`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Demo Accounts
 
-## Learn More
+The app runs with a mock backend — no real server required.
 
-To learn more about Next.js, take a look at the following resources:
+| Email                | Password      | Role    |
+| -------------------- | ------------- | ------- |
+| `demo@nulingo.id`    | `password123` | student |
+| `teacher@nulingo.id` | `password123` | teacher |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Auth Flow
 
-## Deploy on Vercel
+1. User submits login form → `POST /api/auth/login`
+2. Server validates credentials, sets `auth-token` httpOnly cookie (7-day expiry)
+3. User state saved to Zustand store (persisted to `localStorage`)
+4. Middleware (`proxy.ts`) guards all routes under `/dashboard`
+5. Unauthenticated requests redirect to `/login`; authenticated users on `/login` redirect to `/dashboard`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Environment Variables
+
+| Variable              | Default | Description                       |
+| --------------------- | ------- | --------------------------------- |
+| `NEXT_PUBLIC_API_URL` | `""`    | Base URL for API calls (optional) |
+
+---
+
+## Scripts
+
+```bash
+pnpm dev              # Start development server
+pnpm build            # Production build
+pnpm start            # Start production server
+pnpm lint             # Run ESLint
+pnpm lint:fix         # Auto-fix ESLint errors
+pnpm format           # Format with Prettier
+pnpm format:check     # Check formatting
+pnpm type-check       # TypeScript check (tsc --noEmit)
+pnpm test             # Run Jest
+pnpm test:watch       # Jest watch mode
+pnpm test:coverage    # Jest with coverage report (70% threshold)
+```
+
+---
+
+## Git Hooks
+
+- **pre-commit** — runs lint-staged: ESLint + Prettier on staged files
+- **pre-push** — runs `type-check` and `test` before push
