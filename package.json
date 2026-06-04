@@ -1,5 +1,5 @@
 {
-  "name": "nulingo-fe",
+  "name": "fluentra-demo",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -35,6 +35,12 @@
     "tailwind-merge": "^3.6.0",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "sharp",
+      "unrs-resolver"
+    ]
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

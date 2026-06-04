@@ -1,0 +1,67 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useAuth } from '../hooks/use-auth';
+import { loginSchema, type LoginFormValues } from '../schemas/login.schema';
+
+export function LoginForm() {
+  const { login, isLoading, error } = useAuth();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+  });
+
+  return (
+    <form onSubmit={handleSubmit(login)} className="space-y-4" noValidate>
+      {error && (
+        <div
+          className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
+          role="alert"
+          aria-live="polite"
+        >
+          {error}
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        <Label htmlFor="email" required>
+          Email
+        </Label>
+        <Input
+          id="email"
+          type="email"
+          placeholder="demo@nulingo.id"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register('email')}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="password" required>
+          Password
+        </Label>
+        <Input
+          id="password"
+          type="password"
+          placeholder="Masukkan password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          {...register('password')}
+        />
+      </div>
+
+      <Button type="submit" size="lg" className="w-full" isLoading={isLoading}>
+        Masuk
+      </Button>
+    </form>
+  );
+}
