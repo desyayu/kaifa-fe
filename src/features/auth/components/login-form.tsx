@@ -38,7 +38,7 @@ export function LoginForm() {
         <Input
           id="email"
           type="email"
-          placeholder="demo@nulingo.id"
+          placeholder="demo@kaifa.id"
           autoComplete="email"
           error={errors.email?.message}
           {...register('email')}

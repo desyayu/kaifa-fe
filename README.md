@@ -1,6 +1,6 @@
-# KAIFA — AI-Based Language Learning Platform
+# KAIFA - AI-Based Language Learning Platform
 
-Frontend web application for **Fluentra**, an AI-powered language learning platform. Built with Next.js 16, TypeScript, and Tailwind CSS 4.
+Frontend web application for **Kaifa**, an AI-powered language learning platform. Built with Next.js 16, TypeScript, and Tailwind CSS 4.
 
 ---
 
@@ -41,7 +41,7 @@ src/
 │   └── utils/cn.ts            # clsx + tailwind-merge utility
 ├── stores/auth.store.ts       # Zustand auth store
 ├── types/api.types.ts         # Shared API types
-└── proxy.ts                   # Middleware — route protection
+└── proxy.ts                   # Middleware - route protection
 ```
 
 ---
@@ -66,18 +66,18 @@ Open [http://localhost:3000](http://localhost:3000). The root path redirects to 
 
 ## Demo Accounts
 
-The app runs with a mock backend — no real server required.
+The app runs with a mock backend - no real server required.
 
-| Email                | Password      | Role    |
-| -------------------- | ------------- | ------- |
-| `demo@nulingo.id`    | `password123` | student |
-| `teacher@nulingo.id` | `password123` | teacher |
+| Email              | Password      | Role    |
+| ------------------ | ------------- | ------- |
+| `demo@kaifa.id`    | `password123` | student |
+| `teacher@kaifa.id` | `password123` | teacher |
 
 ---
 
 ## Auth Flow
 
-1. User submits login form → `POST /api/auth/login`
+1. User submits login form -> `POST /api/auth/login`
 2. Server validates credentials, sets `auth-token` httpOnly cookie (7-day expiry)
 3. User state saved to Zustand store (persisted to `localStorage`)
 4. Middleware (`proxy.ts`) guards all routes under `/dashboard`
@@ -113,5 +113,5 @@ pnpm test:coverage    # Jest with coverage report (70% threshold)
 
 ## Git Hooks
 
-- **pre-commit** — runs lint-staged: ESLint + Prettier on staged files
-- **pre-push** — runs `type-check` and `test` before push
+- **pre-commit** - runs lint-staged: ESLint + Prettier on staged files
+- **pre-push** - runs `type-check` and `test` before push

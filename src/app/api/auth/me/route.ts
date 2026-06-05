@@ -5,14 +5,14 @@ import type { User } from '@/features/auth/types/auth.types';
 const MOCK_USERS: (User & { tokenId: string })[] = [
   {
     id: '1',
-    email: 'demo@nulingo.id',
+    email: 'demo@kaifa.id',
     name: 'Demo User',
     role: 'student',
     tokenId: 'mock-token-1',
   },
   {
     id: '2',
-    email: 'teacher@nulingo.id',
+    email: 'teacher@kaifa.id',
     name: 'Demo Teacher',
     role: 'teacher',
     tokenId: 'mock-token-2',

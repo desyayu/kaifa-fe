@@ -52,13 +52,13 @@ describe('LoginForm', () => {
 
   it('calls login with correct credentials on valid submit', async () => {
     render(<LoginForm />);
-    await userEvent.type(screen.getByLabelText(/email/i), 'demo@nulingo.id');
+    await userEvent.type(screen.getByLabelText(/email/i), 'demo@kaifa.id');
     await userEvent.type(screen.getByLabelText(/password/i), 'password123');
     await userEvent.click(screen.getByRole('button', { name: /masuk/i }));
     await waitFor(() => {
       // react-hook-form calls the handler with (data, event)
       expect(mockLogin).toHaveBeenCalledWith(
-        { email: 'demo@nulingo.id', password: 'password123' },
+        { email: 'demo@kaifa.id', password: 'password123' },
         expect.anything(),
       );
     });

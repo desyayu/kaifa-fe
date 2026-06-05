@@ -9,14 +9,14 @@ interface MockUser extends User {
 const MOCK_USERS: MockUser[] = [
   {
     id: '1',
-    email: 'demo@nulingo.id',
+    email: 'demo@kaifa.id',
     password: 'password123',
     name: 'Demo User',
     role: 'student',
   },
   {
     id: '2',
-    email: 'teacher@nulingo.id',
+    email: 'teacher@kaifa.id',
     password: 'password123',
     name: 'Demo Teacher',
     role: 'teacher',

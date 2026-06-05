@@ -6,8 +6,8 @@ const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: { default: 'NuLingo', template: '%s — NuLingo' },
-  description: 'Platform pembelajaran bahasa berbasis AI oleh NuXoft',
+  title: { default: 'Kaifa', template: '%s - Kaifa' },
+  description: 'Platform pembelajaran bahasa berbasis AI oleh Kaifa',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
