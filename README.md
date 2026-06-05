@@ -1,4 +1,4 @@
-# Fluentra — AI-Based Language Learning Platform
+# KAIFA — AI-Based Language Learning Platform
 
 Frontend web application for **Fluentra**, an AI-powered language learning platform. Built with Next.js 16, TypeScript, and Tailwind CSS 4.
 
