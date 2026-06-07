@@ -6,8 +6,7 @@ RUN apk add --no-cache libc6-compat
 WORKDIR /app
 RUN npm install -g pnpm@11
 COPY package.json pnpm-lock.yaml ./
-ENV HUSKY=0
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # --- builder ---
 FROM base AS builder
