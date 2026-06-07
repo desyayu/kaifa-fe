@@ -12,18 +12,18 @@ const Input = forwardRef<HTMLInputElement, InputProps>(({ className, error, ...p
         ref={ref}
         className={cn(
           'w-full rounded-lg border px-3 py-2 text-sm',
-          'bg-white text-gray-900 placeholder-gray-400',
-          'border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none',
+          'bg-surface text-foreground placeholder-muted-foreground/70',
+          'border-border focus:border-primary focus:ring-primary/20 focus:ring-2 focus:outline-none',
           'transition-colors duration-150',
-          'disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500',
-          error && 'border-red-500 focus:border-red-500 focus:ring-red-500/20',
+          'disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed',
+          error && 'border-destructive focus:border-destructive focus:ring-destructive/20',
           className,
         )}
         aria-invalid={!!error}
         {...props}
       />
       {error && (
-        <p className="text-xs text-red-600" role="alert">
+        <p className="text-destructive text-xs" role="alert">
           {error}
         </p>
       )}

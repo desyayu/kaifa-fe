@@ -8,28 +8,32 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12">
+    <main className="bg-background flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-gray-900">Kaifa</h1>
-          <p className="mt-1 text-sm text-gray-500">Platform pembelajaran bahasa berbasis AI</p>
+          <h1 className="text-primary text-3xl font-bold">Kaifa</h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Platform pembelajaran bahasa berbasis AI
+          </p>
         </div>
 
-        <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
+        <div className="bg-surface ring-border rounded-2xl p-8 shadow-sm ring-1">
           <div className="mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">Selamat Datang</h2>
-            <p className="mt-1 text-sm text-gray-500">Masuk ke akun Anda untuk melanjutkan</p>
+            <h2 className="text-foreground text-xl font-semibold">Selamat Datang</h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Masuk ke akun Anda untuk melanjutkan
+            </p>
           </div>
 
           <LoginForm />
         </div>
 
-        <div className="mt-4 rounded-xl bg-blue-50 px-4 py-3 ring-1 ring-blue-100">
-          <p className="text-xs font-semibold text-blue-800">Kredensial Demo</p>
-          <p className="mt-1 text-xs text-blue-700">
+        <div className="bg-accent/15 ring-accent/35 mt-4 rounded-xl px-4 py-3 ring-1">
+          <p className="text-accent-foreground text-xs font-semibold">Kredensial Demo</p>
+          <p className="text-accent-foreground/80 mt-1 text-xs">
             Email: <span className="font-mono">demo@kaifa.id</span>
           </p>
-          <p className="text-xs text-blue-700">
+          <p className="text-accent-foreground/80 text-xs">
             Password: <span className="font-mono">password123</span>
           </p>
         </div>

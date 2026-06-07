@@ -10,12 +10,12 @@ const Label = forwardRef<HTMLLabelElement, LabelProps>(
     return (
       <label
         ref={ref}
-        className={cn('block text-sm font-medium text-gray-700', className)}
+        className={cn('text-foreground block text-sm font-medium', className)}
         {...props}
       >
         {children}
         {required && (
-          <span className="ml-1 text-red-500" aria-hidden="true">
+          <span className="text-destructive ml-1" aria-hidden="true">
             *
           </span>
         )}

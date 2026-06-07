@@ -23,7 +23,7 @@ export function LoginForm() {
     <form onSubmit={handleSubmit(login)} className="space-y-4" noValidate>
       {error && (
         <div
-          className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="bg-destructive/10 text-destructive rounded-lg px-4 py-3 text-sm"
           role="alert"
           aria-live="polite"
         >
