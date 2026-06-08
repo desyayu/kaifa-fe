@@ -22,30 +22,31 @@ function makeRequest(pathname: string, authToken?: string) {
 beforeEach(() => jest.clearAllMocks());
 
 describe('proxy middleware', () => {
-  it('redirects authenticated user from /login to /dashboard', () => {
-    proxy(makeRequest('/login', 'token123'));
+  it('redirects unauthenticated user from protected route to home', () => {
+    proxy(makeRequest('/admin'));
 
     expect(NextResponse.redirect).toHaveBeenCalled();
     const url = (NextResponse.redirect as jest.Mock).mock.calls[0][0] as URL;
-    expect(url.pathname).toBe('/dashboard');
-  });
-
-  it('redirects unauthenticated user from protected route to /login with from param', () => {
-    proxy(makeRequest('/dashboard'));
-
-    expect(NextResponse.redirect).toHaveBeenCalled();
-    const url = (NextResponse.redirect as jest.Mock).mock.calls[0][0] as URL;
-    expect(url.pathname).toBe('/login');
-    expect(url.searchParams.get('from')).toBe('/dashboard');
+    expect(url.pathname).toBe('/');
   });
 
   it('calls next() when authenticated user accesses protected route', () => {
-    proxy(makeRequest('/dashboard', 'token123'));
+    proxy(makeRequest('/admin', 'token123'));
     expect(NextResponse.next).toHaveBeenCalled();
   });
 
-  it('calls next() when unauthenticated user accesses public route', () => {
-    proxy(makeRequest('/login'));
+  it('calls next() when unauthenticated user accesses home', () => {
+    proxy(makeRequest('/'));
+    expect(NextResponse.next).toHaveBeenCalled();
+  });
+
+  it('calls next() when unauthenticated user accesses languages', () => {
+    proxy(makeRequest('/languages'));
+    expect(NextResponse.next).toHaveBeenCalled();
+  });
+
+  it('calls next() when unauthenticated user accesses dashboard language flow', () => {
+    proxy(makeRequest('/dashboard'));
     expect(NextResponse.next).toHaveBeenCalled();
   });
 });
