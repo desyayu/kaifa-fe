@@ -40,6 +40,8 @@ export function LoginForm() {
           type="email"
           placeholder="demo@kaifa.id"
           autoComplete="email"
+          inputMode="email"
+          className="min-h-12 text-base sm:text-sm"
           error={errors.email?.message}
           {...register('email')}
         />
@@ -54,12 +56,13 @@ export function LoginForm() {
           type="password"
           placeholder="Masukkan password"
           autoComplete="current-password"
+          className="min-h-12 text-base sm:text-sm"
           error={errors.password?.message}
           {...register('password')}
         />
       </div>
 
-      <Button type="submit" size="lg" className="w-full" isLoading={isLoading}>
+      <Button type="submit" size="lg" className="min-h-12 w-full" isLoading={isLoading}>
         Masuk
       </Button>
     </form>

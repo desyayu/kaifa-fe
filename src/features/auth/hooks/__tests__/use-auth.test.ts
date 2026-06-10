@@ -43,7 +43,7 @@ describe('useAuth', () => {
   });
 
   describe('login', () => {
-    it('calls setUser and redirects to /dashboard on success', async () => {
+    it('calls setUser and redirects to languages on success', async () => {
       mockLoginService.mockResolvedValueOnce({ user: mockUser, message: 'ok' });
       const { result } = renderHook(() => useAuth());
 
@@ -52,7 +52,7 @@ describe('useAuth', () => {
       });
 
       expect(mockSetUser).toHaveBeenCalledWith(mockUser);
-      expect(mockPush).toHaveBeenCalledWith('/dashboard');
+      expect(mockPush).toHaveBeenCalledWith('/languages');
       expect(result.current.isLoading).toBe(false);
       expect(result.current.error).toBeNull();
     });
@@ -83,7 +83,7 @@ describe('useAuth', () => {
   });
 
   describe('logout', () => {
-    it('calls logoutService, clearAuth, and redirects to /login', async () => {
+    it('calls logoutService, clearAuth, and redirects to home', async () => {
       mockLogoutService.mockResolvedValueOnce(undefined);
       const { result } = renderHook(() => useAuth());
 
@@ -93,7 +93,7 @@ describe('useAuth', () => {
 
       expect(mockLogoutService).toHaveBeenCalled();
       expect(mockClearAuth).toHaveBeenCalled();
-      expect(mockPush).toHaveBeenCalledWith('/login');
+      expect(mockPush).toHaveBeenCalledWith('/');
     });
   });
 });
