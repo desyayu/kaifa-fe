@@ -15,6 +15,21 @@ export async function loginService(credentials: LoginCredentials): Promise<Login
   return response.json() as Promise<LoginResponse>;
 }
 
+export async function classLoginService(grade: string): Promise<LoginResponse> {
+  const response = await fetch('/api/auth/class-login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ grade }),
+  });
+
+  if (!response.ok) {
+    const error = (await response.json()) as { message?: string };
+    throw new Error(error.message ?? 'Login kelas gagal');
+  }
+
+  return response.json() as Promise<LoginResponse>;
+}
+
 export async function logoutService(): Promise<void> {
   await fetch('/api/auth/logout', { method: 'POST' });
 }

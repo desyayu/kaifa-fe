@@ -1,4 +1,4 @@
-import { loginService, logoutService, getMeService } from '../auth.service';
+import { classLoginService, getMeService, loginService, logoutService } from '../auth.service';
 
 const mockFetch = jest.fn();
 global.fetch = mockFetch;
@@ -56,6 +56,26 @@ describe('logoutService', () => {
     mockFetch.mockResolvedValueOnce({ ok: true });
     await logoutService();
     expect(mockFetch).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' });
+  });
+});
+
+describe('classLoginService', () => {
+  beforeEach(() => mockFetch.mockClear());
+
+  it('creates a class session', async () => {
+    const data = { user: mockUser, message: 'Login berhasil' };
+    mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(data) });
+
+    const result = await classLoginService('9');
+
+    expect(result).toEqual(data);
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/auth/class-login',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ grade: '9' }),
+      }),
+    );
   });
 });
 

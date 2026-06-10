@@ -1,14 +1,25 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-const PUBLIC_ROUTES = ['/', '/languages', '/dashboard'];
+const PUBLIC_ROUTES = ['/', '/dashboard'];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const authToken = request.cookies.get('auth-token')?.value;
+  const selectedGrade = request.cookies.get('selected-grade')?.value;
   const isPublicRoute = PUBLIC_ROUTES.some((route) =>
     route === '/' ? pathname === route : pathname.startsWith(route),
   );
+
+  if (pathname === '/' && authToken) {
+    const languagesUrl = new URL('/languages', request.url);
+
+    if (selectedGrade === '9' || selectedGrade === '12') {
+      languagesUrl.searchParams.set('grade', selectedGrade);
+    }
+
+    return NextResponse.redirect(languagesUrl);
+  }
 
   if (!isPublicRoute && !authToken) {
     return NextResponse.redirect(new URL('/', request.url));

@@ -19,7 +19,7 @@ export function useAuth() {
     try {
       const response = await loginService(credentials);
       setUser(response.user);
-      router.push('/dashboard');
+      router.push('/languages');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Terjadi kesalahan');
     } finally {
@@ -30,7 +30,7 @@ export function useAuth() {
   const logout = async () => {
     await logoutService();
     clearAuth();
-    router.push('/login');
+    router.push('/');
   };
 
   return { user, isAuthenticated, isLoading, error, login, logout };

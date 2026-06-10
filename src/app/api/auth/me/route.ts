@@ -17,6 +17,20 @@ const MOCK_USERS: (User & { tokenId: string })[] = [
     role: 'teacher',
     tokenId: 'mock-token-2',
   },
+  {
+    id: 'class-9',
+    email: 'kelas9@kaifa.id',
+    name: 'Siswa Kelas 9',
+    role: 'student',
+    tokenId: 'mock-token-class-9',
+  },
+  {
+    id: 'class-12',
+    email: 'kelas12@kaifa.id',
+    name: 'Siswa Kelas 12',
+    role: 'student',
+    tokenId: 'mock-token-class-12',
+  },
 ];
 
 export async function GET(request: NextRequest) {
