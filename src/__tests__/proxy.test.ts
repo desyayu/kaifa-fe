@@ -77,9 +77,9 @@ describe('proxy middleware', () => {
     expect(url.pathname).toBe('/');
   });
 
-  it('calls next() when unauthenticated user accesses dashboard', () => {
+  it('redirects unauthenticated user from removed dashboard route', () => {
     proxy(makeRequest('/dashboard'));
-    expect(NextResponse.next).toHaveBeenCalled();
+    expect(NextResponse.redirect).toHaveBeenCalled();
   });
 
   it('calls next() when authenticated user accesses languages', () => {

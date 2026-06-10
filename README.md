@@ -25,10 +25,11 @@ Frontend web application for **Kaifa**, an AI-powered language learning platform
 src/
 ├── app/
 │   ├── (auth)/login/          # Login page
-│   ├── (dashboard)/dashboard/ # Protected dashboard
+│   ├── (languages)/languages/ # Language selection
+│   ├── (syllabus)/syllabi/    # Syllabus selection
 │   ├── api/auth/              # Route handlers (login, logout, me)
 │   ├── layout.tsx
-│   └── page.tsx               # Redirects to /dashboard
+│   └── page.tsx               # Login entry point
 ├── components/ui/             # Reusable UI: Button, Input, Label
 ├── features/auth/             # Auth feature module
 │   ├── components/            # LoginForm
@@ -60,7 +61,7 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The root path redirects to `/dashboard`.
+Open [http://localhost:3000](http://localhost:3000). The root path displays the login page.
 
 ---
 
@@ -80,8 +81,8 @@ The app runs with a mock backend - no real server required.
 1. User submits login form -> `POST /api/auth/login`
 2. Server validates credentials, sets `auth-token` httpOnly cookie (7-day expiry)
 3. User state saved to Zustand store (persisted to `localStorage`)
-4. Middleware (`proxy.ts`) guards all routes under `/dashboard`
-5. Unauthenticated requests redirect to `/login`; authenticated users on `/login` redirect to `/dashboard`
+4. Proxy (`proxy.ts`) guards protected routes such as `/languages` and `/syllabi`
+5. Authenticated users on `/` are redirected to `/languages`
 
 ---
 
@@ -90,6 +91,7 @@ The app runs with a mock backend - no real server required.
 | Variable              | Default | Description                       |
 | --------------------- | ------- | --------------------------------- |
 | `NEXT_PUBLIC_API_URL` | `""`    | Base URL for API calls (optional) |
+| `SYLLABUS_API_URL`    | `""`    | Backend URL for syllabus data     |
 
 ---
 
