@@ -1,4 +1,4 @@
-import { grade9EnglishSyllabus } from '../data/syllabus.mock';
+import { englishSyllabi } from '../data/syllabus.mock';
 import type { GetSyllabusParams, SyllabusCatalog } from '../types/syllabus.types';
 
 export async function getSyllabus({
@@ -21,9 +21,8 @@ export async function getSyllabus({
     return response.json() as Promise<SyllabusCatalog>;
   }
 
-  if (grade === grade9EnglishSyllabus.grade && subject === grade9EnglishSyllabus.subject) {
-    return grade9EnglishSyllabus;
-  }
-
-  return null;
+  return (
+    englishSyllabi.find((syllabus) => syllabus.grade === grade && syllabus.subject === subject) ??
+    null
+  );
 }

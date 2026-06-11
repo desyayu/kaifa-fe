@@ -19,13 +19,22 @@ describe('getSyllabus', () => {
 
     expect(result?.grade).toBe(9);
     expect(result?.subject).toBe('English');
-    expect(result?.syllabi).toHaveLength(3);
+    expect(result?.units).toHaveLength(8);
+  });
+
+  it('returns hardcoded Grade 12 English syllabus while API is unavailable', async () => {
+    delete process.env.SYLLABUS_API_URL;
+
+    const result = await getSyllabus({ grade: 12, subject: 'English' });
+
+    expect(result?.grade).toBe(12);
+    expect(result?.units).toHaveLength(8);
   });
 
   it('returns null when hardcoded syllabus is unavailable', async () => {
     delete process.env.SYLLABUS_API_URL;
 
-    await expect(getSyllabus({ grade: 12, subject: 'English' })).resolves.toBeNull();
+    await expect(getSyllabus({ grade: 12, subject: 'Arabic' })).resolves.toBeNull();
   });
 
   it('uses backend API when SYLLABUS_API_URL is configured', async () => {

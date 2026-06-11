@@ -1,90 +1,241 @@
 import type { SyllabusCatalog } from '../types/syllabus.types';
 
-export const grade9EnglishSyllabus: SyllabusCatalog = {
-  grade: 9,
-  subject: 'English',
-  framework: 'CEFR',
-  target_level: 'A2-B1',
-  syllabi: [
-    {
-      id: 'SYL-9-01',
-      title: 'Personal Experiences',
-      cefr_level: 'A2',
-      duration_hours: 8,
-      learning_outcomes: [
-        'Describe past experiences using simple past tense',
-        'Identify main ideas in short personal stories',
-        'Write a short recount text',
-      ],
-      skills: ['Listening', 'Speaking', 'Reading', 'Writing'],
-      modules: ['MOD-9-01', 'MOD-9-02'],
-    },
-    {
-      id: 'SYL-9-02',
-      title: 'Future Plans and Goals',
-      cefr_level: 'A2-B1',
-      duration_hours: 8,
-      learning_outcomes: [
-        'Talk about future intentions',
-        'Express hopes and ambitions',
-        'Write simple plans using future forms',
-      ],
-      skills: ['Speaking', 'Writing'],
-      modules: ['MOD-9-03'],
-    },
-    {
-      id: 'SYL-9-03',
-      title: 'Giving Opinions',
-      cefr_level: 'B1',
-      duration_hours: 10,
-      learning_outcomes: [
-        'Express opinions on familiar topics',
-        'Give simple reasons and explanations',
-        'Participate in short discussions',
-      ],
-      skills: ['Speaking', 'Reading', 'Writing'],
-      modules: [],
-    },
-  ],
-  modules: [
-    {
-      id: 'MOD-9-01',
-      syllabus_id: 'SYL-9-01',
-      title: 'My Memorable Holiday',
-      cefr_level: 'A2',
-      objectives: ['Use regular and irregular verbs in past tense', 'Retell holiday experiences'],
-      vocabulary_focus: ['travel', 'vacation', 'places'],
-      grammar_focus: ['Simple Past Tense'],
-      assessment: {
-        type: 'oral_presentation',
-        criteria: ['fluency', 'accuracy', 'vocabulary'],
+const curriculum = 'Bahasa Inggris CEFR';
+const subject = 'English';
+
+export const englishSyllabi: SyllabusCatalog[] = [
+  {
+    id: 'syllabus-kelas-9',
+    grade: 9,
+    level: 'SMP Islam',
+    cefr: 'A2-B1',
+    subject,
+    curriculum,
+    units: [
+      {
+        unit_id: 'unit-9-1',
+        unit_title: 'Personal Identity & Social Interaction',
+        items: [
+          {
+            item_id: 'modul-9-1-1',
+            module_title: 'Introducing Yourself',
+            topics: [
+              'Greetings & Islamic Etiquette',
+              'Personal Information',
+              'Talking About Yourself',
+              'Introducing Friends',
+              'Assessment',
+            ],
+          },
+          {
+            item_id: 'modul-9-1-2',
+            module_title: 'Family & Relationships',
+            topics: [
+              'Family Members',
+              'Describing Family',
+              'Family Activities',
+              'Family Conversation',
+              'Project',
+            ],
+          },
+        ],
       },
-    },
-    {
-      id: 'MOD-9-02',
-      syllabus_id: 'SYL-9-01',
-      title: 'Reading Personal Stories',
-      cefr_level: 'A2',
-      objectives: ['Identify sequence of events', 'Find key details in recount texts'],
-      vocabulary_focus: ['events', 'feelings', 'time expressions'],
-      grammar_focus: ['Past Time Expressions'],
-      assessment: {
-        type: 'reading_quiz',
-        criteria: ['comprehension', 'main_idea', 'details'],
+      {
+        unit_id: 'unit-9-2',
+        unit_title: 'School Life',
+        items: [
+          {
+            item_id: 'modul-9-2-1',
+            module_title: 'School Environment',
+            topics: ['Places at School', 'Facilities', 'Rules', 'Asking for Help'],
+          },
+          {
+            item_id: 'modul-9-2-2',
+            module_title: 'Subjects & Schedules',
+            topics: ['School Subjects', 'Timetable', 'Favorite Subject', 'Classroom Discussion'],
+          },
+        ],
       },
-    },
-    {
-      id: 'MOD-9-03',
-      syllabus_id: 'SYL-9-02',
-      title: 'My Future Career',
-      cefr_level: 'A2-B1',
-      objectives: ['Describe future career plans', 'Use future expressions correctly'],
-      vocabulary_focus: ['jobs', 'education', 'skills'],
-      grammar_focus: ['Will', 'Going To'],
-      assessment: {
-        type: 'writing_task',
-        criteria: ['organization', 'grammar', 'content'],
+      {
+        unit_id: 'unit-9-3',
+        unit_title: 'Daily Life & Habits',
+        items: [
+          {
+            item_id: 'modul-9-3-1',
+            module_title: 'Daily Activities',
+            topics: ['Daily Routine', 'Weekend Activities', 'Frequency Expressions'],
+          },
+          {
+            item_id: 'modul-9-3-2',
+            module_title: 'Time Management',
+            topics: ['Telling Time', 'Making Schedules', 'Productive Habits', 'Study Planning'],
+          },
+        ],
       },
-    },
-  ],
-};
+      {
+        unit_id: 'unit-9-4',
+        unit_title: 'Hobbies & Interests',
+        items: [
+          {
+            item_id: 'modul-9-4-1',
+            module_title: 'Hobbies',
+            topics: ['Sports', 'Reading', 'Gaming', 'Arts & Creativity'],
+          },
+          {
+            item_id: 'modul-9-4-2',
+            module_title: 'Clubs & Communities',
+            topics: ['School Clubs', 'Community Activities', 'Volunteering'],
+          },
+        ],
+      },
+      {
+        unit_id: 'unit-9-5',
+        unit_title: 'Health & Lifestyle',
+        items: [
+          {
+            item_id: 'modul-9-5-1',
+            module_title: 'Healthy Living',
+            topics: ['Food', 'Exercise', 'Sleep', 'Mental Health'],
+          },
+          {
+            item_id: 'modul-9-5-2',
+            module_title: 'Visiting a Doctor',
+            topics: ['Symptoms', 'Advice', 'Roleplay'],
+          },
+        ],
+      },
+      {
+        unit_id: 'unit-9-6',
+        unit_title: 'Travel & Directions',
+        items: [
+          {
+            item_id: 'modul-9-6-1',
+            module_title: 'Public Places',
+            topics: ['Asking Directions', 'Giving Directions', 'Reading Maps'],
+          },
+          {
+            item_id: 'modul-9-6-2',
+            module_title: 'Transportation',
+            topics: ['Buying Tickets', 'Travel Conversations'],
+          },
+        ],
+      },
+      {
+        unit_id: 'unit-9-7',
+        unit_title: 'Experiences & Storytelling',
+        items: [
+          {
+            item_id: 'modul-9-7-1',
+            module_title: 'Memorable Experiences',
+            topics: ['School Events', 'Holiday Experiences'],
+          },
+          {
+            item_id: 'modul-9-7-2',
+            module_title: 'Recount Text',
+            topics: ['Past Tense', 'Sequencing Events', 'Writing Recount'],
+          },
+        ],
+      },
+      {
+        unit_id: 'unit-9-8',
+        unit_title: 'Future Plans',
+        items: [
+          {
+            item_id: 'modul-9-8-1',
+            module_title: 'Dream Jobs',
+            topics: ['Educational Goals', 'Personal Development'],
+          },
+          {
+            item_id: 'modul-9-8-2',
+            module_title: 'Future Intentions',
+            topics: ['Commitments', 'Vision Board Project'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'syllabus-kelas-12',
+    grade: 12,
+    level: 'SMA Islam',
+    cefr: 'B1-B2',
+    subject,
+    curriculum,
+    units: [
+      {
+        unit_id: 'unit-12-1',
+        unit_title: 'Academic & Professional Communication',
+        items: [
+          { item_id: 'modul-12-1-1', module_title: 'Formal Communication' },
+          { item_id: 'modul-12-1-2', module_title: 'Email & Correspondence' },
+        ],
+      },
+      {
+        unit_id: 'unit-12-2',
+        unit_title: 'Higher Education & Careers',
+        items: [
+          { item_id: 'modul-12-2-1', module_title: 'University Life' },
+          { item_id: 'modul-12-2-2', module_title: 'Career Preparation' },
+          { item_id: 'modul-12-2-3', module_title: 'CV & Resume' },
+          { item_id: 'modul-12-2-4', module_title: 'Job Interviews' },
+        ],
+      },
+      {
+        unit_id: 'unit-12-3',
+        unit_title: 'Technology & Digital Society',
+        items: [
+          { item_id: 'modul-12-3-1', module_title: 'Digital Communication' },
+          { item_id: 'modul-12-3-2', module_title: 'Artificial Intelligence' },
+          { item_id: 'modul-12-3-3', module_title: 'AI Debate' },
+        ],
+      },
+      {
+        unit_id: 'unit-12-4',
+        unit_title: 'Global Issues',
+        items: [
+          { item_id: 'modul-12-4-1', module_title: 'Environment' },
+          { item_id: 'modul-12-4-2', module_title: 'Sustainability' },
+          { item_id: 'modul-12-4-3', module_title: 'Social Issues' },
+        ],
+      },
+      {
+        unit_id: 'unit-12-5',
+        unit_title: 'Critical Thinking & Opinion',
+        items: [
+          { item_id: 'modul-12-5-1', module_title: 'Expressing Opinions' },
+          { item_id: 'modul-12-5-2', module_title: 'Debate Structure' },
+          { item_id: 'modul-12-5-3', module_title: 'Formal Debate Practice' },
+        ],
+      },
+      {
+        unit_id: 'unit-12-6',
+        unit_title: 'Business & Entrepreneurship',
+        items: [
+          { item_id: 'modul-12-6-1', module_title: 'Business Fundamentals' },
+          { item_id: 'modul-12-6-2', module_title: 'Entrepreneurship' },
+          { item_id: 'modul-12-6-3', module_title: 'Startup Ideas' },
+          { item_id: 'modul-12-6-4', module_title: 'Pitching' },
+        ],
+      },
+      {
+        unit_id: 'unit-12-7',
+        unit_title: 'Media & Information Literacy',
+        items: [
+          { item_id: 'modul-12-7-1', module_title: 'News & Journalism' },
+          { item_id: 'modul-12-7-2', module_title: 'Fake News Detection' },
+          { item_id: 'modul-12-7-3', module_title: 'Public Speaking' },
+        ],
+      },
+      {
+        unit_id: 'unit-12-8',
+        unit_title: 'Leadership & Future Readiness',
+        items: [
+          { item_id: 'modul-12-8-1', module_title: 'Leadership' },
+          { item_id: 'modul-12-8-2', module_title: 'Teamwork' },
+          { item_id: 'modul-12-8-3', module_title: 'Conflict Resolution' },
+          { item_id: 'modul-12-8-4', module_title: 'Future Planning Project' },
+        ],
+      },
+    ],
+  },
+];
