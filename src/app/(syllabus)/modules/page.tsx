@@ -117,7 +117,7 @@ export default async function ModulesPage({
                 <div className="grid gap-4 md:grid-cols-2">
                   {unit.items.map((module, index) => {
                     const isSelected = module.item_id === selectedModule;
-                    const moduleHref = `/modules?grade=${catalog.grade}&subject=${catalog.subject}&unit=${unit.unit_id}&module=${module.item_id}`;
+                    const moduleHref = `/assessment?grade=${catalog.grade}&subject=${catalog.subject}&unit=${unit.unit_id}&module=${module.item_id}`;
 
                     return (
                       <article
@@ -166,7 +166,7 @@ export default async function ModulesPage({
                             isSelected ? 'bg-[#2f6a43]' : 'bg-[#7154b7]'
                           }`}
                         >
-                          {isSelected ? 'Modul dipilih' : 'Pilih modul'}
+                          Mulai assessment
                         </Link>
                       </article>
                     );

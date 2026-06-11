@@ -1,0 +1,471 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+
+interface AssessmentChatProps {
+  moduleTitle: string;
+  topic: string;
+  unitTitle: string;
+}
+
+interface ChatMessage {
+  id: number;
+  role: 'ai' | 'user';
+  text: string;
+}
+
+interface SpeechRecognitionEventLike {
+  results: {
+    [index: number]: {
+      [index: number]: {
+        transcript: string;
+      };
+    };
+  };
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error: string;
+}
+
+interface SpeechRecognitionLike {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onend: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+declare global {
+  interface Window {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  }
+}
+
+const suggestedAnswers = ['My name is Ahmad.', 'I am from Jakarta.', 'Nice to meet you too!'];
+
+function MicrophoneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6" fill="none" aria-hidden="true">
+      <rect x="8" y="3" width="8" height="13" rx="4" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M5 12a7 7 0 0 0 14 0M12 19v3m-4 0h8"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function PlayIcon({ isPlaying }: { isPlaying: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" fill="none" aria-hidden="true">
+      {isPlaying ? (
+        <>
+          <path d="M9 7v10M15 7v10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+        </>
+      ) : (
+        <path d="m9 7 8 5-8 5V7Z" fill="currentColor" />
+      )}
+    </svg>
+  );
+}
+
+export function AssessmentChat({ moduleTitle, topic, unitTitle }: AssessmentChatProps) {
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: 1,
+      role: 'ai',
+      text: `Assalamu'alaikum! Today we'll practice “${topic}”. Let's start with a simple question. What is your name?`,
+    },
+  ]);
+  const [answer, setAnswer] = useState('');
+  const [isListening, setIsListening] = useState(false);
+  const [isThinking, setIsThinking] = useState(false);
+  const [playingId, setPlayingId] = useState<number | null>(null);
+  const [speechNotice, setSpeechNotice] = useState('');
+  const [isSessionOpen, setIsSessionOpen] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const messageIdRef = useRef(2);
+  const messageListRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const messageList = messageListRef.current;
+    if (!messageList) return;
+
+    messageList.scrollTo({ top: messageList.scrollHeight, behavior: 'smooth' });
+  }, [messages, isThinking]);
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+      window.speechSynthesis?.cancel();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isSessionOpen) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setIsSessionOpen(false);
+    }
+
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isSessionOpen]);
+
+  function playMessage(message: ChatMessage) {
+    if (!('speechSynthesis' in window)) {
+      setSpeechNotice('Text to speech belum didukung browser ini.');
+      return;
+    }
+
+    if (playingId === message.id) {
+      window.speechSynthesis.cancel();
+      setPlayingId(null);
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(message.text);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.9;
+    utterance.onend = () => setPlayingId(null);
+    utterance.onerror = () => setPlayingId(null);
+    setPlayingId(message.id);
+    setSpeechNotice('');
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function toggleListening() {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+    if (!Recognition) {
+      setSpeechNotice(
+        'Speech to text belum didukung browser ini. Kamu tetap bisa mengetik jawaban.',
+      );
+      return;
+    }
+
+    const recognition = new Recognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript;
+      if (transcript) setAnswer(transcript);
+    };
+    recognition.onerror = (event) => {
+      setSpeechNotice(
+        event.error === 'not-allowed'
+          ? 'Izinkan akses mikrofon untuk menggunakan fitur ini.'
+          : 'Suara belum tertangkap. Silakan coba lagi.',
+      );
+      setIsListening(false);
+    };
+    recognition.onend = () => setIsListening(false);
+    recognitionRef.current = recognition;
+    setSpeechNotice('');
+    setIsListening(true);
+    recognition.start();
+  }
+
+  function sendAnswer(text = answer) {
+    const trimmedAnswer = text.trim();
+    if (!trimmedAnswer || isThinking) return;
+
+    setMessages((current) => [
+      ...current,
+      { id: messageIdRef.current++, role: 'user', text: trimmedAnswer },
+    ]);
+    setAnswer('');
+    setIsThinking(true);
+
+    window.setTimeout(() => {
+      setMessages((current) => [
+        ...current,
+        {
+          id: messageIdRef.current++,
+          role: 'ai',
+          text: `Great answer! Your sentence is clear. Now, can you tell me one interesting thing about yourself?`,
+        },
+      ]);
+      setIsThinking(false);
+    }, 850);
+  }
+
+  return (
+    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-white/60 bg-[#fff9e9] shadow-[0_12px_35px_rgba(91,58,24,0.2)] sm:rounded-[2rem] sm:shadow-[0_24px_70px_rgba(91,58,24,0.24)]">
+      <header className="shrink-0 border-b border-[#ead8b7] bg-white/55 px-3 py-3 sm:px-6 sm:py-4">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-[#2f6a43] text-xs font-black text-[#fff6df] shadow-[0_3px_0_#245234] sm:size-11 sm:rounded-2xl sm:text-sm sm:shadow-[0_4px_0_#245234]">
+              AI
+              <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-[#fff9e9] bg-[#f2b84b]" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-black text-[#2f2518]">Kaifa Learning Partner</p>
+              <p className="truncate text-xs text-[#75644f]">{moduleTitle}</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsSessionOpen(true)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#f4ead6] px-2.5 text-[10px] font-black text-[#49321d] ring-1 ring-[#dfcda9] lg:hidden"
+              aria-haspopup="dialog"
+              aria-expanded={isSessionOpen}
+            >
+              <svg viewBox="0 0 20 20" className="size-3.5" fill="none" aria-hidden="true">
+                <path
+                  d="M5 3h8a2 2 0 0 1 2 2v12H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 0v14m3-10h4m-4 3h4"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              Sesi
+            </button>
+            <span
+              aria-label="Sedang aktif"
+              className="size-2.5 shrink-0 rounded-full bg-[#2f6a43] sm:h-auto sm:w-auto sm:bg-[#e8f1e8] sm:px-3 sm:py-1.5 sm:text-[11px] sm:font-black sm:text-[#2f6a43] sm:before:content-['Sedang_aktif']"
+            />
+          </div>
+        </div>
+      </header>
+
+      <div
+        ref={messageListRef}
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6"
+        aria-live="polite"
+      >
+        <div className="mx-auto rounded-full bg-[#f4ead6] px-3 py-1.5 text-center text-[10px] font-bold text-[#8b765a] sm:w-fit sm:px-4 sm:py-2 sm:text-[11px]">
+          Mulai percakapan dengan mengetik atau menggunakan mikrofon
+        </div>
+
+        {messages.map((message) => (
+          <div
+            key={message.id}
+            className={`flex gap-2.5 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+          >
+            {message.role === 'ai' && (
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#2f6a43] text-[10px] font-black text-white">
+                AI
+              </span>
+            )}
+            <div
+              className={`max-w-[86%] rounded-2xl px-3.5 py-3 text-sm leading-5 shadow-sm sm:max-w-[72%] sm:rounded-3xl sm:px-4 sm:py-3.5 sm:leading-6 ${
+                message.role === 'user'
+                  ? 'rounded-br-lg bg-[#7154b7] text-white'
+                  : 'rounded-bl-lg border border-[#ead8b7] bg-white text-[#49321d]'
+              }`}
+            >
+              <p>{message.text}</p>
+              {message.role === 'ai' && (
+                <button
+                  type="button"
+                  onClick={() => playMessage(message)}
+                  className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-xl bg-[#f4ead6] px-3 py-1.5 text-[11px] font-black text-[#49321d] transition hover:bg-[#ead8b7] focus-visible:ring-4 focus-visible:ring-[#7154b7]/30 focus-visible:outline-none"
+                  aria-label={playingId === message.id ? 'Hentikan suara' : 'Putar respons AI'}
+                >
+                  <PlayIcon isPlaying={playingId === message.id} />
+                  {playingId === message.id ? 'Memutar...' : 'Dengarkan'}
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {isThinking && (
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-8 place-items-center rounded-xl bg-[#2f6a43] text-[10px] font-black text-white">
+              AI
+            </span>
+            <span className="flex gap-1 rounded-2xl border border-[#ead8b7] bg-white px-4 py-3">
+              {[0, 1, 2].map((dot) => (
+                <span
+                  key={dot}
+                  className="size-1.5 animate-bounce rounded-full bg-[#7154b7]"
+                  style={{ animationDelay: `${dot * 120}ms` }}
+                />
+              ))}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <footer className="shrink-0 border-t border-[#ead8b7] bg-white/65 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-4">
+        <div className="mb-2 flex gap-2 overflow-x-auto pb-1 sm:mb-3">
+          {suggestedAnswers.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => sendAnswer(suggestion)}
+              className="shrink-0 rounded-full border border-[#d9c4a0] bg-[#fff9e9] px-3 py-1.5 text-[10px] font-bold text-[#75644f] transition hover:border-[#7154b7] hover:text-[#65499d] sm:py-2 sm:text-[11px]"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+
+        {speechNotice && <p className="mb-2 text-xs font-bold text-[#9a5b29]">{speechNotice}</p>}
+        {isListening && (
+          <div className="mb-3 flex items-center justify-center gap-2 rounded-2xl bg-[#fce8e4] px-4 py-2.5 text-xs font-black text-[#b64638]">
+            <span className="size-2 animate-pulse rounded-full bg-[#d55242]" />
+            Mendengarkan... silakan bicara
+          </div>
+        )}
+
+        <form
+          className="flex min-w-0 items-end gap-1.5 sm:gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            sendAnswer();
+          }}
+        >
+          <label htmlFor="assessment-answer" className="sr-only">
+            Tulis jawaban
+          </label>
+          <textarea
+            id="assessment-answer"
+            value={answer}
+            onChange={(event) => setAnswer(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendAnswer();
+              }
+            }}
+            rows={1}
+            placeholder="Tulis jawabanmu..."
+            className="min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-[#d9c4a0] bg-[#fffdf7] px-3 py-2.5 text-base text-[#2f2518] placeholder:text-[#9d8c73] focus:border-[#7154b7] focus:ring-4 focus:ring-[#7154b7]/15 focus:outline-none sm:min-h-12 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm"
+          />
+          <button
+            type="button"
+            onClick={toggleListening}
+            className={`grid size-11 shrink-0 place-items-center rounded-xl text-white shadow-[0_3px_0_rgba(73,50,29,0.25)] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#d55242]/30 focus-visible:outline-none sm:size-12 sm:rounded-2xl sm:shadow-[0_5px_0_rgba(73,50,29,0.25)] ${
+              isListening ? 'bg-[#d55242]' : 'bg-[#2f6a43]'
+            }`}
+            aria-label={isListening ? 'Hentikan mikrofon' : 'Jawab dengan mikrofon'}
+            aria-pressed={isListening}
+          >
+            <MicrophoneIcon />
+          </button>
+          <button
+            type="submit"
+            disabled={!answer.trim() || isThinking}
+            className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#7154b7] text-white shadow-[0_3px_0_#52388d] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/30 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 sm:size-12 sm:rounded-2xl sm:shadow-[0_5px_0_#52388d]"
+            aria-label="Kirim jawaban"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" aria-hidden="true">
+              <path
+                d="m4 5 16 7-16 7 3-7-3-7Zm3 7h13"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </form>
+      </footer>
+
+      {isSessionOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-[#2f2518]/45 p-2 pt-[max(1rem,env(safe-area-inset-top))] lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-session-title"
+        >
+          <button
+            type="button"
+            className="absolute inset-0 cursor-default"
+            onClick={() => setIsSessionOpen(false)}
+            aria-label="Tutup detail sesi"
+          />
+          <section className="relative max-h-[85dvh] w-full overflow-y-auto rounded-[1.75rem] border border-white/60 bg-[#fff9e9] pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-18px_55px_rgba(47,37,24,0.28)]">
+            <div className="sticky top-0 z-10 grid grid-cols-[2.25rem_1fr_2.25rem] items-center border-b border-[#ead8b7] bg-[#fff9e9]/95 px-3 py-3 backdrop-blur">
+              <span aria-hidden="true" />
+              <div className="mx-auto h-1.5 w-12 rounded-full bg-[#d9c4a0]" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setIsSessionOpen(false)}
+                className="grid size-9 place-items-center rounded-xl bg-[#f4ead6] text-lg font-bold text-[#49321d] ring-1 ring-[#dfcda9] transition hover:bg-[#ead8b7] focus-visible:ring-4 focus-visible:ring-[#7154b7]/30 focus-visible:outline-none"
+                aria-label="Tutup detail sesi"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="relative overflow-hidden bg-[#2f6a43] px-5 py-6 text-[#fff6df]">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.18),transparent_25%),linear-gradient(155deg,transparent_45%,rgba(0,0,0,0.18))]" />
+              <div className="relative">
+                <span className="inline-flex rounded-full bg-[#fff6df]/15 px-3 py-1.5 text-xs font-bold ring-1 ring-[#fff6df]/25">
+                  Sesi latihan
+                </span>
+                <h2 id="mobile-session-title" className="mt-3 text-2xl font-black">
+                  Latihan bersama AI
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-[#fff6df]/75">
+                  Jawab dengan percaya diri. Kaifa akan menemani dan memberi masukan.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5">
+              <p className="text-[11px] font-black tracking-[0.16em] text-[#7b62bd] uppercase">
+                Materi pilihan
+              </p>
+              <h3 className="mt-2 text-xl font-black">{moduleTitle}</h3>
+              <p className="mt-1 text-sm leading-6 text-[#75644f]">{unitTitle}</p>
+
+              <div className="mt-5 rounded-2xl bg-[#f4ead6] p-4">
+                <div className="flex items-center justify-between gap-3 text-xs font-black">
+                  <span>Progress assessment</span>
+                  <span className="text-[#2f6a43]">1/5</span>
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#dfcda9]">
+                  <div className="h-full w-1/5 rounded-full bg-[#2f6a43]" />
+                </div>
+              </div>
+
+              <div className="mt-5 grid gap-3">
+                {[
+                  ['Dengarkan AI', 'Tekan tombol play pada respons.'],
+                  ['Jawab pertanyaan', 'Ketik atau gunakan mikrofon.'],
+                  ['Dapatkan masukan', 'AI membantu memperbaiki jawaban.'],
+                ].map(([title, description], index) => (
+                  <div
+                    key={title}
+                    className="flex gap-3 rounded-2xl border border-[#ead8b7] bg-white/60 p-3"
+                  >
+                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#f2b84b] text-xs font-black text-[#49321d]">
+                      {index + 1}
+                    </span>
+                    <div>
+                      <p className="text-xs font-black">{title}</p>
+                      <p className="mt-0.5 text-[11px] leading-4 text-[#8b765a]">{description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+    </section>
+  );
+}
