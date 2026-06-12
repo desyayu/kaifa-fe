@@ -1,34 +1,23 @@
-export interface Syllabus {
-  id: string;
-  title: string;
-  cefr_level: string;
-  duration_hours: number;
-  learning_outcomes: string[];
-  skills: string[];
-  modules: string[];
+export interface SyllabusModule {
+  item_id: string;
+  module_title: string;
+  topics?: string[];
 }
 
-export interface SyllabusModule {
-  id: string;
-  syllabus_id: string;
-  title: string;
-  cefr_level: string;
-  objectives: string[];
-  vocabulary_focus: string[];
-  grammar_focus: string[];
-  assessment: {
-    type: string;
-    criteria: string[];
-  };
+export interface SyllabusUnit {
+  unit_id: string;
+  unit_title: string;
+  items: SyllabusModule[];
 }
 
 export interface SyllabusCatalog {
+  id: string;
   grade: number;
+  level: string;
+  cefr: string;
   subject: string;
-  framework: string;
-  target_level: string;
-  syllabi: Syllabus[];
-  modules: SyllabusModule[];
+  curriculum: string;
+  units: SyllabusUnit[];
 }
 
 export interface GetSyllabusParams {

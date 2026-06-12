@@ -5,8 +5,8 @@ import { LogoutButton } from '@/features/auth/components/logout-button';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
 
 export const metadata: Metadata = {
-  title: 'Pilih Silabus - Kaifa',
-  description: 'Pilih silabus pembelajaran sesuai kelas dan bahasa Anda.',
+  title: 'Pilih Unit - Kaifa',
+  description: 'Pilih unit pembelajaran sesuai kelas dan bahasa Anda.',
 };
 
 function getQueryValue(value: string | string[] | undefined) {
@@ -16,11 +16,7 @@ function getQueryValue(value: string | string[] | undefined) {
 export default async function SyllabiPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    grade?: string | string[];
-    subject?: string | string[];
-    syllabus?: string | string[];
-  }>;
+  searchParams: Promise<{ grade?: string | string[]; subject?: string | string[] }>;
 }) {
   const query = await searchParams;
   const cookieStore = await cookies();
@@ -28,7 +24,6 @@ export default async function SyllabiPage({
   const cookieGrade = cookieStore.get('selected-grade')?.value;
   const gradeValue = queryGrade === '9' || queryGrade === '12' ? queryGrade : cookieGrade;
   const subject = getQueryValue(query.subject);
-  const selectedSyllabus = getQueryValue(query.syllabus);
   const grade = gradeValue ? Number(gradeValue) : null;
   const catalog = grade && subject ? await getSyllabus({ grade, subject }) : null;
   const languagesHref = grade ? `/languages?grade=${grade}` : '/languages';
@@ -57,13 +52,13 @@ export default async function SyllabiPage({
             <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <span className="inline-flex rounded-full bg-[#fff6df]/15 px-4 py-2 text-xs font-bold ring-1 ring-[#fff6df]/25 sm:text-sm">
-                  Langkah berikutnya
+                  Langkah 1 dari 2
                 </span>
                 <h1 className="mt-4 max-w-2xl text-3xl leading-tight font-black tracking-tight sm:text-5xl">
-                  Pilih silabus belajarmu
+                  Pilih unit belajarmu
                 </h1>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-[#fff6df]/80 sm:text-base">
-                  Materi disusun berdasarkan kelas dan bahasa yang sudah kamu pilih.
+                  Tentukan tema yang ingin kamu pelajari, lalu pilih modul di dalamnya.
                 </p>
               </div>
 
@@ -71,8 +66,8 @@ export default async function SyllabiPage({
                 <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   {[
                     ['Kelas', String(catalog.grade)],
-                    [catalog.framework, catalog.target_level],
-                    ['Silabus', String(catalog.syllabi.length)],
+                    ['CEFR', catalog.cefr],
+                    ['Unit', String(catalog.units.length)],
                   ].map(([label, value]) => (
                     <div
                       key={label}
@@ -112,80 +107,60 @@ export default async function SyllabiPage({
                 <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                   <div>
                     <p className="text-xs font-black tracking-[0.16em] text-[#7b62bd] uppercase">
-                      {catalog.subject} · Kelas {catalog.grade}
+                      {catalog.curriculum} · {catalog.level}
                     </p>
                     <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
-                      Silabus yang tersedia
+                      Unit yang tersedia
                     </h2>
                   </div>
-                  <p className="text-xs text-[#8b765a]">Pilih satu untuk melanjutkan belajar.</p>
+                  <p className="text-xs text-[#8b765a]">Pilih satu unit untuk melihat modul.</p>
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-3">
-                  {catalog.syllabi.map((syllabus, index) => {
-                    const isSelected = syllabus.id === selectedSyllabus;
-                    const syllabusHref = `/syllabi?grade=${catalog.grade}&subject=${catalog.subject}&syllabus=${syllabus.id}`;
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {catalog.units.map((unit, index) => {
+                    const modulesHref = `/modules?grade=${catalog.grade}&subject=${catalog.subject}&unit=${unit.unit_id}`;
 
                     return (
                       <article
-                        key={syllabus.id}
-                        className={`flex flex-col rounded-3xl border p-4 transition sm:p-5 ${
-                          isSelected
-                            ? 'border-[#7154b7] bg-[#f2ecff] shadow-[0_8px_0_#d4c5ed]'
-                            : 'border-[#ead8b7] bg-white/70 shadow-sm hover:-translate-y-0.5 hover:bg-white hover:shadow-lg'
-                        }`}
+                        key={unit.unit_id}
+                        className="flex flex-col rounded-3xl border border-[#ead8b7] bg-white/70 p-4 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-lg sm:p-5"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <span
                             className={`grid size-11 place-items-center rounded-2xl text-lg font-black ${
-                              index === 1
+                              index % 3 === 1
                                 ? 'bg-[#f2b84b] text-[#49321d]'
-                                : 'bg-[#2f6a43] text-[#fff6df]'
+                                : index % 3 === 2
+                                  ? 'bg-[#7154b7] text-white'
+                                  : 'bg-[#2f6a43] text-[#fff6df]'
                             }`}
                           >
                             {index + 1}
                           </span>
                           <span className="rounded-xl bg-[#f4ead6] px-2.5 py-1.5 text-xs font-black text-[#49321d]">
-                            {syllabus.cefr_level}
+                            {unit.items.length} modul
                           </span>
                         </div>
 
                         <p className="mt-5 text-xs font-black tracking-wider text-[#8b765a] uppercase">
-                          {syllabus.id}
+                          Unit {index + 1}
                         </p>
-                        <h3 className="mt-1 text-xl font-black">{syllabus.title}</h3>
-                        <p className="mt-2 text-xs font-bold text-[#75644f]">
-                          {syllabus.duration_hours} jam · {syllabus.modules.length} modul
-                        </p>
-
-                        <div className="mt-4 flex flex-wrap gap-1.5">
-                          {syllabus.skills.map((skill) => (
-                            <span
-                              key={skill}
-                              className="rounded-full bg-[#e8f1e8] px-2.5 py-1 text-[11px] font-bold text-[#2f6a43]"
-                            >
-                              {skill}
-                            </span>
-                          ))}
-                        </div>
+                        <h3 className="mt-1 text-xl font-black">{unit.unit_title}</h3>
 
                         <ul className="mt-5 flex-1 space-y-2 text-xs leading-5 text-[#75644f]">
-                          {syllabus.learning_outcomes.map((outcome) => (
-                            <li key={outcome} className="flex gap-2">
+                          {unit.items.map((item) => (
+                            <li key={item.item_id} className="flex gap-2">
                               <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#7154b7]" />
-                              <span>{outcome}</span>
+                              <span>{item.module_title}</span>
                             </li>
                           ))}
                         </ul>
 
                         <Link
-                          href={syllabusHref}
-                          aria-current={isSelected ? 'true' : undefined}
-                          className={`mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl px-5 py-3 text-sm font-black text-white shadow-[0_5px_0_rgba(73,50,29,0.22)] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none ${
-                            isSelected ? 'bg-[#2f6a43]' : 'bg-[#7154b7]'
-                          }`}
+                          href={modulesHref}
+                          className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#7154b7] px-5 py-3 text-sm font-black text-white shadow-[0_5px_0_#52388d] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none"
                         >
-                          {isSelected ? 'Silabus dipilih' : 'Pilih silabus'}
+                          Pilih unit
                         </Link>
                       </article>
                     );
