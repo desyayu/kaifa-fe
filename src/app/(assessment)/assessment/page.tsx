@@ -1,0 +1,143 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { AssessmentChat } from '@/features/assessment/components/assessment-chat';
+import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+
+export const metadata: Metadata = {
+  title: 'Assessment - Kaifa',
+  description: 'Latihan percakapan interaktif bersama AI.',
+};
+
+function getQueryValue(value: string | string[] | undefined) {
+  return typeof value === 'string' ? value : undefined;
+}
+
+export default async function AssessmentPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    grade?: string | string[];
+    subject?: string | string[];
+    unit?: string | string[];
+    module?: string | string[];
+  }>;
+}) {
+  const query = await searchParams;
+  const gradeValue = getQueryValue(query.grade);
+  const subject = getQueryValue(query.subject);
+  const unitId = getQueryValue(query.unit);
+  const moduleId = getQueryValue(query.module);
+  const grade = gradeValue === '9' || gradeValue === '12' ? Number(gradeValue) : null;
+  const catalog = grade && subject ? await getSyllabus({ grade, subject }) : null;
+  const unit = catalog?.units.find((item) => item.unit_id === unitId);
+  const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
+  const topic =
+    selectedModule?.topics?.[0] ?? selectedModule?.module_title ?? 'Conversation Practice';
+  const modulesHref =
+    catalog && unit
+      ? `/modules?grade=${catalog.grade}&subject=${catalog.subject}&unit=${unit.unit_id}`
+      : '/modules';
+
+  return (
+    <main className="relative h-dvh overflow-hidden bg-[#f4dfbd] px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-[#2f2518] sm:px-6 sm:py-6 lg:py-8">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_14%_12%,rgba(255,255,255,0.75),transparent_26%),radial-gradient(circle_at_90%_82%,rgba(82,130,91,0.22),transparent_30%),linear-gradient(145deg,rgba(255,249,226,0.6),rgba(226,183,119,0.28))]" />
+      <div className="pointer-events-none absolute -top-24 -right-20 size-64 rounded-full border-[28px] border-[#e6bd72]/45 sm:size-80" />
+      <div className="pointer-events-none absolute -bottom-28 -left-24 size-72 rounded-full border-[34px] border-[#7aab83]/30 sm:size-96" />
+
+      <div className="relative mx-auto flex h-full w-full max-w-6xl flex-col">
+        <header className="mb-2 flex shrink-0 items-center justify-between gap-3 sm:mb-5">
+          <Link
+            href={modulesHref}
+            aria-label="Kembali ke modul"
+            className="inline-flex size-10 items-center justify-center gap-2 rounded-xl bg-[#fff6df] text-sm font-black text-[#49321d] shadow-[0_3px_0_#d3aa70] ring-1 ring-[#e8c890] transition hover:-translate-y-0.5 hover:bg-white focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none sm:min-h-11 sm:w-auto sm:rounded-2xl sm:px-4 sm:py-2.5 sm:shadow-[0_5px_0_#d3aa70]"
+          >
+            <span aria-hidden="true">←</span>
+            <span className="hidden sm:inline">Kembali ke modul</span>
+          </Link>
+          <span className="rounded-xl bg-[#fff6df] px-3 py-2 text-[11px] font-black text-[#49321d] ring-1 ring-[#e8c890] sm:rounded-2xl sm:px-4 sm:text-xs">
+            Assessment
+          </span>
+        </header>
+
+        {!catalog || !unit || !selectedModule ? (
+          <section className="rounded-3xl border border-white/60 bg-[#fff9e9] px-5 py-16 text-center shadow-[0_24px_70px_rgba(91,58,24,0.24)] sm:rounded-[2rem]">
+            <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-[#f2b84b] text-2xl font-black text-[#49321d] shadow-[0_6px_0_#c88a27]">
+              !
+            </div>
+            <h1 className="mt-6 text-3xl font-black">Modul assessment tidak ditemukan</h1>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#75644f]">
+              Pilih modul terlebih dahulu agar Kaifa dapat menyiapkan sesi latihan yang sesuai.
+            </p>
+            <Link
+              href="/syllabi"
+              className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#7154b7] px-6 py-3 text-sm font-black text-white shadow-[0_6px_0_#52388d]"
+            >
+              Pilih modul belajar
+            </Link>
+          </section>
+        ) : (
+          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-5 lg:grid-cols-[0.34fr_0.66fr] lg:grid-rows-1">
+            <aside className="hidden h-fit overflow-hidden rounded-3xl border border-white/60 bg-[#fff9e9] shadow-[0_18px_50px_rgba(91,58,24,0.18)] sm:rounded-[2rem] lg:sticky lg:top-0 lg:block">
+              <div className="relative overflow-hidden bg-[#2f6a43] px-5 py-7 text-[#fff6df] sm:p-7">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.18),transparent_25%),linear-gradient(155deg,transparent_45%,rgba(0,0,0,0.18))]" />
+                <div className="relative">
+                  <span className="inline-flex rounded-full bg-[#fff6df]/15 px-3 py-1.5 text-xs font-bold ring-1 ring-[#fff6df]/25">
+                    Sesi latihan
+                  </span>
+                  <h1 className="mt-4 text-3xl leading-tight font-black tracking-tight">
+                    Latihan bersama AI
+                  </h1>
+                  <p className="mt-3 text-sm leading-6 text-[#fff6df]/75">
+                    Jawab dengan percaya diri. Kaifa akan menemani dan memberi masukan.
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-5 sm:p-6">
+                <p className="text-[11px] font-black tracking-[0.16em] text-[#7b62bd] uppercase">
+                  Materi pilihan
+                </p>
+                <h2 className="mt-2 text-xl font-black">{selectedModule.module_title}</h2>
+                <p className="mt-1 text-sm leading-6 text-[#75644f]">{unit.unit_title}</p>
+
+                <div className="mt-5 rounded-2xl bg-[#f4ead6] p-4">
+                  <div className="flex items-center justify-between gap-3 text-xs font-black">
+                    <span>Progress assessment</span>
+                    <span className="text-[#2f6a43]">1/5</span>
+                  </div>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#dfcda9]">
+                    <div className="h-full w-1/5 rounded-full bg-[#2f6a43]" />
+                  </div>
+                </div>
+
+                <div className="mt-5 space-y-3">
+                  {[
+                    ['Dengarkan AI', 'Tekan tombol play pada respons.'],
+                    ['Jawab pertanyaan', 'Ketik atau gunakan mikrofon.'],
+                    ['Dapatkan masukan', 'AI membantu memperbaiki jawaban.'],
+                  ].map(([title, description], index) => (
+                    <div key={title} className="flex gap-3">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#f2b84b] text-xs font-black text-[#49321d]">
+                        {index + 1}
+                      </span>
+                      <div>
+                        <p className="text-xs font-black">{title}</p>
+                        <p className="mt-0.5 text-[11px] leading-4 text-[#8b765a]">{description}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </aside>
+
+            <AssessmentChat
+              moduleTitle={selectedModule.module_title}
+              topic={topic}
+              unitTitle={unit.unit_title}
+            />
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
