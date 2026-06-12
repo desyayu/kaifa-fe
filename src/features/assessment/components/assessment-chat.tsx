@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 interface AssessmentChatProps {
+  gradeHref: string;
   moduleTitle: string;
   topic: string;
   unitTitle: string;
@@ -48,7 +50,17 @@ declare global {
   }
 }
 
-const suggestedAnswers = ['My name is Ahmad.', 'I am from Jakarta.', 'Nice to meet you too!'];
+const assessmentQuestions = [
+  'What is your name, and what do your friends usually call you?',
+  'Where are you from, and what do you like about your hometown?',
+  'Can you tell me about one activity you enjoy after school?',
+  'Please describe someone who inspires you and explain why.',
+  'Tell me about a memorable experience you had recently.',
+  'What is one goal you want to achieve this year?',
+  'Imagine you are meeting a new classmate. How would you start a friendly conversation?',
+];
+
+const suggestedAnswers = ['Let me tell you about it.', 'In my opinion...', 'One example is...'];
 
 function MicrophoneIcon() {
   return (
@@ -78,17 +90,20 @@ function PlayIcon({ isPlaying }: { isPlaying: boolean }) {
   );
 }
 
-export function AssessmentChat({ moduleTitle, topic, unitTitle }: AssessmentChatProps) {
+export function AssessmentChat({ gradeHref, moduleTitle, topic, unitTitle }: AssessmentChatProps) {
+  const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 1,
       role: 'ai',
-      text: `Assalamu'alaikum! Today we'll practice “${topic}”. Let's start with a simple question. What is your name?`,
+      text: `Assalamu'alaikum! Today we'll practice “${topic}”. Let's begin. ${assessmentQuestions[0]}`,
     },
   ]);
+  const [answeredCount, setAnsweredCount] = useState(0);
   const [answer, setAnswer] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
+  const [isFinishing, setIsFinishing] = useState(false);
   const [playingId, setPlayingId] = useState<number | null>(null);
   const [speechNotice, setSpeechNotice] = useState('');
   const [isSessionOpen, setIsSessionOpen] = useState(false);
@@ -184,7 +199,7 @@ export function AssessmentChat({ moduleTitle, topic, unitTitle }: AssessmentChat
 
   function sendAnswer(text = answer) {
     const trimmedAnswer = text.trim();
-    if (!trimmedAnswer || isThinking) return;
+    if (!trimmedAnswer || isThinking || isFinishing) return;
 
     setMessages((current) => [
       ...current,
@@ -192,14 +207,31 @@ export function AssessmentChat({ moduleTitle, topic, unitTitle }: AssessmentChat
     ]);
     setAnswer('');
     setIsThinking(true);
+    const nextAnsweredCount = answeredCount + 1;
+    setAnsweredCount(nextAnsweredCount);
 
     window.setTimeout(() => {
+      if (nextAnsweredCount === assessmentQuestions.length) {
+        setMessages((current) => [
+          ...current,
+          {
+            id: messageIdRef.current++,
+            role: 'ai',
+            text: 'Excellent work! I have enough information to assess your English level. Let me prepare your result.',
+          },
+        ]);
+        setIsThinking(false);
+        setIsFinishing(true);
+        window.setTimeout(() => router.push(gradeHref), 1400);
+        return;
+      }
+
       setMessages((current) => [
         ...current,
         {
           id: messageIdRef.current++,
           role: 'ai',
-          text: `Great answer! Your sentence is clear. Now, can you tell me one interesting thing about yourself?`,
+          text: `Great answer! Your idea is clear. ${assessmentQuestions[nextAnsweredCount]}`,
         },
       ]);
       setIsThinking(false);
@@ -221,6 +253,9 @@ export function AssessmentChat({ moduleTitle, topic, unitTitle }: AssessmentChat
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <span className="rounded-xl bg-[#f4ead6] px-2.5 py-1.5 text-[10px] font-black text-[#2f6a43] ring-1 ring-[#dfcda9] sm:text-[11px]">
+              {answeredCount}/{assessmentQuestions.length}
+            </span>
             <button
               type="button"
               onClick={() => setIsSessionOpen(true)}
@@ -308,6 +343,12 @@ export function AssessmentChat({ moduleTitle, topic, unitTitle }: AssessmentChat
       </div>
 
       <footer className="shrink-0 border-t border-[#ead8b7] bg-white/65 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-4">
+        <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-[#dfcda9]" aria-hidden="true">
+          <div
+            className="h-full rounded-full bg-[#2f6a43] transition-[width] duration-500"
+            style={{ width: `${(answeredCount / assessmentQuestions.length) * 100}%` }}
+          />
+        </div>
         <div className="mb-2 flex gap-2 overflow-x-auto pb-1 sm:mb-3">
           {suggestedAnswers.map((suggestion) => (
             <button
@@ -350,7 +391,8 @@ export function AssessmentChat({ moduleTitle, topic, unitTitle }: AssessmentChat
               }
             }}
             rows={1}
-            placeholder="Tulis jawabanmu..."
+            placeholder={isFinishing ? 'Menyiapkan hasil assessment...' : 'Tulis jawabanmu...'}
+            disabled={isFinishing}
             className="min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-[#d9c4a0] bg-[#fffdf7] px-3 py-2.5 text-base text-[#2f2518] placeholder:text-[#9d8c73] focus:border-[#7154b7] focus:ring-4 focus:ring-[#7154b7]/15 focus:outline-none sm:min-h-12 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm"
           />
           <button
@@ -366,7 +408,7 @@ export function AssessmentChat({ moduleTitle, topic, unitTitle }: AssessmentChat
           </button>
           <button
             type="submit"
-            disabled={!answer.trim() || isThinking}
+            disabled={!answer.trim() || isThinking || isFinishing}
             className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#7154b7] text-white shadow-[0_3px_0_#52388d] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/30 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 sm:size-12 sm:rounded-2xl sm:shadow-[0_5px_0_#52388d]"
             aria-label="Kirim jawaban"
           >
@@ -435,10 +477,15 @@ export function AssessmentChat({ moduleTitle, topic, unitTitle }: AssessmentChat
               <div className="mt-5 rounded-2xl bg-[#f4ead6] p-4">
                 <div className="flex items-center justify-between gap-3 text-xs font-black">
                   <span>Progress assessment</span>
-                  <span className="text-[#2f6a43]">1/5</span>
+                  <span className="text-[#2f6a43]">
+                    {answeredCount}/{assessmentQuestions.length}
+                  </span>
                 </div>
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#dfcda9]">
-                  <div className="h-full w-1/5 rounded-full bg-[#2f6a43]" />
+                  <div
+                    className="h-full rounded-full bg-[#2f6a43] transition-[width] duration-500"
+                    style={{ width: `${(answeredCount / assessmentQuestions.length) * 100}%` }}
+                  />
                 </div>
               </div>
 
