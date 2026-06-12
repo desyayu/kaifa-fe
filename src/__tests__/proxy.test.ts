@@ -77,9 +77,30 @@ describe('proxy middleware', () => {
     expect(url.pathname).toBe('/');
   });
 
-  it('redirects unauthenticated user from removed dashboard route', () => {
+  it('redirects unauthenticated user from removed dashboard route to home', () => {
     proxy(makeRequest('/dashboard'));
+
     expect(NextResponse.redirect).toHaveBeenCalled();
+    const url = (NextResponse.redirect as jest.Mock).mock.calls[0][0] as URL;
+    expect(url.pathname).toBe('/');
+  });
+
+  it.each(['/dashboard', '/dashboard/settings'])(
+    'redirects authenticated user from removed route %s to languages',
+    (route) => {
+      proxy(makeRequest(route, 'token123', '9'));
+
+      expect(NextResponse.redirect).toHaveBeenCalled();
+      const url = (NextResponse.redirect as jest.Mock).mock.calls[0][0] as URL;
+      expect(url.pathname).toBe('/languages');
+      expect(url.searchParams.get('grade')).toBe('9');
+    },
+  );
+
+  it('does not treat a route that starts with the dashboard name as removed', () => {
+    proxy(makeRequest('/dashboard-preview', 'token123'));
+
+    expect(NextResponse.next).toHaveBeenCalled();
   });
 
   it('calls next() when authenticated user accesses languages', () => {

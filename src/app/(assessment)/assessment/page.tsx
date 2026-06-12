@@ -37,6 +37,10 @@ export default async function AssessmentPage({
     catalog && unit
       ? `/modules?grade=${catalog.grade}&subject=${catalog.subject}&unit=${unit.unit_id}`
       : '/modules';
+  const gradeHref =
+    catalog && unit && selectedModule
+      ? `/grade?grade=${catalog.grade}&subject=${encodeURIComponent(catalog.subject)}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
+      : '/grade';
 
   return (
     <main className="relative h-dvh overflow-hidden bg-[#f4dfbd] px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-[#2f2518] sm:px-6 sm:py-6 lg:py-8">
@@ -102,11 +106,11 @@ export default async function AssessmentPage({
 
                 <div className="mt-5 rounded-2xl bg-[#f4ead6] p-4">
                   <div className="flex items-center justify-between gap-3 text-xs font-black">
-                    <span>Progress assessment</span>
-                    <span className="text-[#2f6a43]">1/5</span>
+                    <span>Total assessment</span>
+                    <span className="text-[#2f6a43]">7 pertanyaan</span>
                   </div>
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#dfcda9]">
-                    <div className="h-full w-1/5 rounded-full bg-[#2f6a43]" />
+                    <div className="h-full w-full rounded-full bg-[#2f6a43]/25" />
                   </div>
                 </div>
 
@@ -131,6 +135,7 @@ export default async function AssessmentPage({
             </aside>
 
             <AssessmentChat
+              gradeHref={gradeHref}
               moduleTitle={selectedModule.module_title}
               topic={topic}
               unitTitle={unit.unit_title}

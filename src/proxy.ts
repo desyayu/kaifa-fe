@@ -3,6 +3,16 @@ import type { NextRequest } from 'next/server';
 
 const PUBLIC_ROUTES = ['/'];
 
+function createLanguagesUrl(request: NextRequest, selectedGrade?: string) {
+  const languagesUrl = new URL('/languages', request.url);
+
+  if (selectedGrade === '9' || selectedGrade === '12') {
+    languagesUrl.searchParams.set('grade', selectedGrade);
+  }
+
+  return languagesUrl;
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const authToken = request.cookies.get('auth-token')?.value;
@@ -11,14 +21,12 @@ export function proxy(request: NextRequest) {
     route === '/' ? pathname === route : pathname.startsWith(route),
   );
 
+  if ((pathname === '/dashboard' || pathname.startsWith('/dashboard/')) && authToken) {
+    return NextResponse.redirect(createLanguagesUrl(request, selectedGrade));
+  }
+
   if (pathname === '/' && authToken) {
-    const languagesUrl = new URL('/languages', request.url);
-
-    if (selectedGrade === '9' || selectedGrade === '12') {
-      languagesUrl.searchParams.set('grade', selectedGrade);
-    }
-
-    return NextResponse.redirect(languagesUrl);
+    return NextResponse.redirect(createLanguagesUrl(request, selectedGrade));
   }
 
   if (!isPublicRoute && !authToken) {
