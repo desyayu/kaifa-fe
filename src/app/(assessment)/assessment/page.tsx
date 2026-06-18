@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AssessmentChat } from '@/features/assessment/components/assessment-chat';
+import { startAssessment } from '@/features/assessment/services/assessment.service';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
@@ -42,6 +43,9 @@ export default async function AssessmentPage({
     catalog && unit && selectedModule
       ? `/grade?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
       : '/grade';
+  const assessment = selectedModule
+    ? await startAssessment({ moduleId: selectedModule.item_id })
+    : null;
 
   return (
     <main className="relative h-dvh overflow-hidden bg-[#f4dfbd] px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-[#2f2518] sm:px-6 sm:py-6 lg:py-8">
@@ -105,7 +109,7 @@ export default async function AssessmentPage({
                 <h2 className="mt-2 text-xl font-black">{selectedModule.module_title}</h2>
                 <p className="mt-1 text-sm leading-6 text-[#75644f]">{unit.unit_title}</p>
 
-                <div className="mt-5 rounded-2xl bg-[#f4ead6] p-4">
+                {/* <div className="mt-5 rounded-2xl bg-[#f4ead6] p-4">
                   <div className="flex items-center justify-between gap-3 text-xs font-black">
                     <span>Total assessment</span>
                     <span className="text-[#2f6a43]">7 pertanyaan</span>
@@ -113,7 +117,7 @@ export default async function AssessmentPage({
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#dfcda9]">
                     <div className="h-full w-full rounded-full bg-[#2f6a43]/25" />
                   </div>
-                </div>
+                </div> */}
 
                 <div className="mt-5 space-y-3">
                   {[
@@ -137,6 +141,8 @@ export default async function AssessmentPage({
 
             <AssessmentChat
               gradeHref={gradeHref}
+              initialReply={assessment?.reply}
+              moduleId={selectedModule.item_id}
               moduleTitle={selectedModule.module_title}
               topic={topic}
               unitTitle={unit.unit_title}

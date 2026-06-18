@@ -5,9 +5,20 @@ import { useRouter } from 'next/navigation';
 
 interface AssessmentChatProps {
   gradeHref: string;
+  initialReply?: string | undefined;
+  moduleId: string;
   moduleTitle: string;
   topic: string;
   unitTitle: string;
+}
+
+interface AssessmentChatResponse {
+  success: boolean;
+  data?: {
+    reply: string;
+    result?: unknown;
+  };
+  message?: string;
 }
 
 interface ChatMessage {
@@ -60,8 +71,6 @@ const assessmentQuestions = [
   'Imagine you are meeting a new classmate. How would you start a friendly conversation?',
 ];
 
-const suggestedAnswers = ['Let me tell you about it.', 'In my opinion...', 'One example is...'];
-
 function MicrophoneIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-6" fill="none" aria-hidden="true">
@@ -90,13 +99,22 @@ function PlayIcon({ isPlaying }: { isPlaying: boolean }) {
   );
 }
 
-export function AssessmentChat({ gradeHref, moduleTitle, topic, unitTitle }: AssessmentChatProps) {
+export function AssessmentChat({
+  gradeHref,
+  initialReply,
+  moduleId,
+  moduleTitle,
+  topic,
+  unitTitle,
+}: AssessmentChatProps) {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 1,
       role: 'ai',
-      text: `Assalamu'alaikum! Today we'll practice “${topic}”. Let's begin. ${assessmentQuestions[0]}`,
+      text:
+        initialReply ??
+        `Assalamu'alaikum! Today we'll practice “${topic}”. Let's begin. ${assessmentQuestions[0]}`,
     },
   ]);
   const [answeredCount, setAnsweredCount] = useState(0);
@@ -108,6 +126,8 @@ export function AssessmentChat({ gradeHref, moduleTitle, topic, unitTitle }: Ass
   const [speechNotice, setSpeechNotice] = useState('');
   const [isSessionOpen, setIsSessionOpen] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
   const messageIdRef = useRef(2);
   const messageListRef = useRef<HTMLDivElement | null>(null);
 
@@ -121,7 +141,10 @@ export function AssessmentChat({ gradeHref, moduleTitle, topic, unitTitle }: Ass
   useEffect(() => {
     return () => {
       recognitionRef.current?.stop();
-      window.speechSynthesis?.cancel();
+      audioRef.current?.pause();
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+      }
     };
   }, []);
 
@@ -136,27 +159,54 @@ export function AssessmentChat({ gradeHref, moduleTitle, topic, unitTitle }: Ass
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [isSessionOpen]);
 
-  function playMessage(message: ChatMessage) {
-    if (!('speechSynthesis' in window)) {
-      setSpeechNotice('Text to speech belum didukung browser ini.');
-      return;
-    }
-
+  async function playMessage(message: ChatMessage) {
     if (playingId === message.id) {
-      window.speechSynthesis.cancel();
+      audioRef.current?.pause();
       setPlayingId(null);
       return;
     }
 
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(message.text);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.9;
-    utterance.onend = () => setPlayingId(null);
-    utterance.onerror = () => setPlayingId(null);
-    setPlayingId(message.id);
-    setSpeechNotice('');
-    window.speechSynthesis.speak(utterance);
+    audioRef.current?.pause();
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+
+    try {
+      setPlayingId(message.id);
+      setSpeechNotice('');
+      const response = await fetch('/api/assessment/speech', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_text: message.text }),
+      });
+
+      if (!response.ok) {
+        const error = (await response.json().catch(() => null)) as { message?: string } | null;
+        throw new Error(error?.message ?? 'Suara AI belum tersedia.');
+      }
+
+      const audioBlob = await response.blob();
+      const audioUrl = URL.createObjectURL(audioBlob);
+      const audio = new Audio(audioUrl);
+      audioRef.current = audio;
+      audioUrlRef.current = audioUrl;
+      audio.onended = () => {
+        setPlayingId(null);
+        URL.revokeObjectURL(audioUrl);
+        if (audioUrlRef.current === audioUrl) audioUrlRef.current = null;
+      };
+      audio.onerror = () => {
+        setPlayingId(null);
+        setSpeechNotice('Suara AI belum bisa diputar. Silakan coba lagi.');
+        URL.revokeObjectURL(audioUrl);
+        if (audioUrlRef.current === audioUrl) audioUrlRef.current = null;
+      };
+      await audio.play();
+    } catch (error) {
+      setPlayingId(null);
+      setSpeechNotice(error instanceof Error ? error.message : 'Suara AI belum tersedia.');
+    }
   }
 
   function toggleListening() {
@@ -197,7 +247,7 @@ export function AssessmentChat({ gradeHref, moduleTitle, topic, unitTitle }: Ass
     recognition.start();
   }
 
-  function sendAnswer(text = answer) {
+  async function sendAnswer(text = answer) {
     const trimmedAnswer = text.trim();
     if (!trimmedAnswer || isThinking || isFinishing) return;
 
@@ -210,32 +260,41 @@ export function AssessmentChat({ gradeHref, moduleTitle, topic, unitTitle }: Ass
     const nextAnsweredCount = answeredCount + 1;
     setAnsweredCount(nextAnsweredCount);
 
-    window.setTimeout(() => {
-      if (nextAnsweredCount === assessmentQuestions.length) {
-        setMessages((current) => [
-          ...current,
-          {
-            id: messageIdRef.current++,
-            role: 'ai',
-            text: 'Excellent work! I have enough information to assess your English level. Let me prepare your result.',
-          },
-        ]);
-        setIsThinking(false);
-        setIsFinishing(true);
-        window.setTimeout(() => router.push(gradeHref), 1400);
-        return;
+    try {
+      const response = await fetch('/api/assessment/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ module_id: moduleId, user_text: trimmedAnswer }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as AssessmentChatResponse | null;
+
+      if (!response.ok || !payload?.success || !payload.data?.reply) {
+        throw new Error(payload?.message ?? 'Jawaban belum bisa dikirim. Silakan coba lagi.');
       }
 
+      const responseData = payload.data;
+      const hasResult = Boolean(responseData.result);
       setMessages((current) => [
         ...current,
         {
           id: messageIdRef.current++,
           role: 'ai',
-          text: `Great answer! Your idea is clear. ${assessmentQuestions[nextAnsweredCount]}`,
+          text: responseData.reply,
         },
       ]);
       setIsThinking(false);
-    }, 850);
+
+      if (hasResult) {
+        setIsFinishing(true);
+        window.setTimeout(() => router.push(gradeHref), 900);
+      }
+    } catch (error) {
+      setIsThinking(false);
+      setSpeechNotice(
+        error instanceof Error ? error.message : 'Jawaban belum bisa dikirim. Silakan coba lagi.',
+      );
+    }
   }
 
   return (
@@ -349,19 +408,6 @@ export function AssessmentChat({ gradeHref, moduleTitle, topic, unitTitle }: Ass
             style={{ width: `${(answeredCount / assessmentQuestions.length) * 100}%` }}
           />
         </div>
-        <div className="mb-2 flex gap-2 overflow-x-auto pb-1 sm:mb-3">
-          {suggestedAnswers.map((suggestion) => (
-            <button
-              key={suggestion}
-              type="button"
-              onClick={() => sendAnswer(suggestion)}
-              className="shrink-0 rounded-full border border-[#d9c4a0] bg-[#fff9e9] px-3 py-1.5 text-[10px] font-bold text-[#75644f] transition hover:border-[#7154b7] hover:text-[#65499d] sm:py-2 sm:text-[11px]"
-            >
-              {suggestion}
-            </button>
-          ))}
-        </div>
-
         {speechNotice && <p className="mb-2 text-xs font-bold text-[#9a5b29]">{speechNotice}</p>}
         {isListening && (
           <div className="mb-3 flex items-center justify-center gap-2 rounded-2xl bg-[#fce8e4] px-4 py-2.5 text-xs font-black text-[#b64638]">
