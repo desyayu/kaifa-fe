@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 export const metadata: Metadata = {
   title: 'Pilih Unit - Kaifa',
@@ -12,18 +13,19 @@ function getQueryValue(value: string | string[] | undefined) {
   return typeof value === 'string' ? value : undefined;
 }
 
+function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
+  const language = getQueryValue(value);
+  return language === 'english' || language === 'arabic' ? language : undefined;
+}
+
 export default async function SyllabiPage({
   searchParams,
 }: {
-  searchParams: Promise<{ grade?: string | string[]; subject?: string | string[] }>;
+  searchParams: Promise<{ language?: string | string[] }>;
 }) {
   const query = await searchParams;
-  const queryGrade = getQueryValue(query.grade);
-  const gradeValue = queryGrade === '9' || queryGrade === '12' ? queryGrade : undefined;
-  const subject = getQueryValue(query.subject);
-  const grade = gradeValue ? Number(gradeValue) : null;
-  const catalog = grade && subject ? await getSyllabus({ grade, subject }) : null;
-  const languagesHref = grade ? `/languages?grade=${grade}` : '/languages';
+  const language = getLanguage(query.language);
+  const catalog = language ? await getSyllabus({ language }) : null;
 
   return (
     <main className="relative min-h-dvh overflow-x-hidden bg-[#f4dfbd] px-3 py-4 text-[#2f2518] sm:px-6 sm:py-8">
@@ -34,7 +36,7 @@ export default async function SyllabiPage({
       <div className="relative mx-auto w-full max-w-6xl">
         <header className="mb-5 flex items-center justify-between gap-4">
           <Link
-            href={languagesHref}
+            href="/languages"
             className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-[#fff6df] px-4 py-2.5 text-sm font-black text-[#49321d] shadow-[0_5px_0_#d3aa70] ring-1 ring-[#e8c890] transition hover:-translate-y-0.5 hover:bg-white focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none"
           >
             <span aria-hidden="true">←</span>
@@ -89,11 +91,11 @@ export default async function SyllabiPage({
                 </div>
                 <h2 className="mt-6 text-2xl font-black">Silabus belum tersedia</h2>
                 <p className="mt-2 text-sm leading-6 text-[#75644f]">
-                  Data silabus untuk {subject ?? 'bahasa ini'} Kelas {grade ?? '-'} belum tersedia.
-                  Silakan pilih kombinasi bahasa dan kelas lainnya.
+                  Data silabus untuk {language ?? 'bahasa ini'} belum tersedia. Silakan pilih bahasa
+                  lainnya.
                 </p>
                 <Link
-                  href={languagesHref}
+                  href="/languages"
                   className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#7154b7] px-6 py-3 text-sm font-black text-white shadow-[0_6px_0_#52388d] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none"
                 >
                   Kembali pilih bahasa
@@ -115,11 +117,11 @@ export default async function SyllabiPage({
 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {catalog.units.map((unit, index) => {
-                    const modulesHref = `/modules?grade=${catalog.grade}&subject=${catalog.subject}&unit=${unit.unit_id}`;
+                    const modulesHref = `/modules?language=${catalog.language}&unit=${unit.unit_id}`;
 
                     return (
                       <article
-                        key={unit.unit_id}
+                        key={`${unit.unit_id}-${index}`}
                         className="flex flex-col rounded-3xl border border-[#ead8b7] bg-white/70 p-4 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-lg sm:p-5"
                       >
                         <div className="flex items-start justify-between gap-3">
@@ -135,7 +137,7 @@ export default async function SyllabiPage({
                             {index + 1}
                           </span>
                           <span className="rounded-xl bg-[#f4ead6] px-2.5 py-1.5 text-xs font-black text-[#49321d]">
-                            {unit.items.length} modul
+                            {catalog.units.length} modul
                           </span>
                         </div>
 
@@ -145,8 +147,8 @@ export default async function SyllabiPage({
                         <h3 className="mt-1 text-xl font-black">{unit.unit_title}</h3>
 
                         <ul className="mt-5 flex-1 space-y-2 text-xs leading-5 text-[#75644f]">
-                          {unit.items.map((item) => (
-                            <li key={item.item_id} className="flex gap-2">
+                          {unit.items.map((item, itemIndex) => (
+                            <li key={`${item.item_id}-${itemIndex}`} className="flex gap-2">
                               <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#7154b7]" />
                               <span>{item.module_title}</span>
                             </li>

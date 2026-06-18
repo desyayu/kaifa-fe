@@ -1,28 +1,299 @@
+import { cookies } from 'next/headers';
 import { englishSyllabi } from '../data/syllabus.mock';
-import type { GetSyllabusParams, SyllabusCatalog } from '../types/syllabus.types';
+import type {
+  GetSyllabusParams,
+  SyllabiApiResponse,
+  SyllabusCatalog,
+  SyllabusLanguage,
+} from '../types/syllabus.types';
 
-export async function getSyllabus({
-  grade,
-  subject,
-}: GetSyllabusParams): Promise<SyllabusCatalog | null> {
-  const apiUrl = process.env.SYLLABUS_API_URL;
+type ApiRecord = Record<string, unknown>;
 
-  if (apiUrl) {
-    const url = new URL('/syllabi', apiUrl);
-    url.searchParams.set('grade', String(grade));
-    url.searchParams.set('subject', subject);
+const languageSubjects: Record<SyllabusLanguage, string> = {
+  english: 'English',
+  arabic: 'Arabic',
+};
 
-    const response = await fetch(url, { cache: 'no-store' });
+function createApiUrl(endpoint: string, baseUrl: string) {
+  return new URL(endpoint, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
+}
 
-    if (!response.ok) {
-      throw new Error('Gagal mengambil data silabus');
+function isRecord(value: unknown): value is ApiRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readRecord(record: ApiRecord, keys: string[]) {
+  for (const key of keys) {
+    const value = record[key];
+
+    if (isRecord(value)) {
+      return value;
+    }
+  }
+
+  return undefined;
+}
+
+function readString(record: ApiRecord, keys: string[]) {
+  for (const key of keys) {
+    const value = record[key];
+
+    if (typeof value === 'string' && value.trim()) {
+      return value;
     }
 
-    return response.json() as Promise<SyllabusCatalog>;
+    if (typeof value === 'number') {
+      return String(value);
+    }
+  }
+
+  return undefined;
+}
+
+function readNumber(record: ApiRecord, keys: string[]) {
+  for (const key of keys) {
+    const value = record[key];
+
+    if (typeof value === 'number') {
+      return value;
+    }
+
+    if (typeof value === 'string') {
+      const numericValue = Number(value);
+
+      if (Number.isFinite(numericValue)) {
+        return numericValue;
+      }
+    }
+  }
+
+  return undefined;
+}
+
+function readLevel(record: ApiRecord) {
+  const value = record.level ?? record.levels ?? record.cefr;
+  return Array.isArray(value) || typeof value === 'string' ? value : undefined;
+}
+
+function readRecords(value: unknown): ApiRecord[] {
+  if (Array.isArray(value)) {
+    return value.filter(isRecord);
+  }
+
+  if (isRecord(value) && Array.isArray(value.data)) {
+    return value.data.filter(isRecord);
+  }
+
+  return [];
+}
+
+function readFirstRecords(...values: unknown[]) {
+  for (const value of values) {
+    const records = readRecords(value);
+
+    if (records.length > 0) {
+      return records;
+    }
+  }
+
+  return [];
+}
+
+function normalizeLanguage(
+  value: string | undefined,
+  fallback: SyllabusLanguage,
+): SyllabusLanguage {
+  const normalizedValue = value?.toLowerCase();
+  return normalizedValue === 'arabic' || normalizedValue === 'english' ? normalizedValue : fallback;
+}
+
+function normalizeCefr(level: string[] | string | undefined) {
+  if (Array.isArray(level)) {
+    return level.filter(Boolean).join('-') || '-';
+  }
+
+  return level?.trim() || '-';
+}
+
+function normalizeTopics(topicScope?: string[] | string) {
+  if (Array.isArray(topicScope)) {
+    return topicScope.map((topic) => topic.trim()).filter(Boolean);
   }
 
   return (
-    englishSyllabi.find((syllabus) => syllabus.grade === grade && syllabus.subject === subject) ??
-    null
+    topicScope
+      ?.split(',')
+      .map((topic) => topic.trim())
+      .filter(Boolean) ?? []
   );
+}
+
+function normalizeGrade(className?: string) {
+  if (!className) {
+    return 0;
+  }
+
+  const numericClass = Number(className);
+  if (Number.isFinite(numericClass)) {
+    return numericClass;
+  }
+
+  const romanValues: Record<string, number> = {
+    I: 1,
+    V: 5,
+    X: 10,
+    L: 50,
+    C: 100,
+  };
+  const normalizedClass = className.trim().toUpperCase();
+
+  if (!normalizedClass || !/^[IVXLC]+$/.test(normalizedClass)) {
+    return 0;
+  }
+
+  return normalizedClass.split('').reduce((total, current, index, values) => {
+    const value = romanValues[current] ?? 0;
+    const nextValue = romanValues[values[index + 1] ?? ''] ?? 0;
+    return nextValue > value ? total - value : total + value;
+  }, 0);
+}
+
+function createFallbackId(...parts: Array<number | string | undefined>) {
+  return parts
+    .filter((part) => part !== undefined && String(part).trim())
+    .map((part) =>
+      String(part)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, ''),
+    )
+    .filter(Boolean)
+    .join('-');
+}
+
+function getSyllabusRecord(data: unknown) {
+  const root = Array.isArray(data) ? data.find(isRecord) : data;
+
+  if (!isRecord(root)) {
+    return { root: undefined, syllabus: undefined, modules: [] };
+  }
+
+  const nestedData = readRecord(root, ['data']);
+  const container = nestedData ?? root;
+  const syllabus =
+    readRecord(container, ['syllabus', 'syllabi', 'syllabus_data', 'catalog']) ?? container;
+  const modules = readFirstRecords(
+    syllabus.modules,
+    container.modules,
+    container.items,
+    root.modules,
+  );
+
+  return { root, syllabus, modules };
+}
+
+function normalizeApiSyllabus(data: unknown, requestedLanguage: SyllabusLanguage): SyllabusCatalog {
+  const { syllabus, modules } = getSyllabusRecord(data);
+
+  if (!syllabus) {
+    throw new Error('Format data silabus tidak valid');
+  }
+
+  const language = normalizeLanguage(
+    readString(syllabus, ['language', 'subject']),
+    requestedLanguage,
+  );
+  const title =
+    readString(syllabus, ['title', 'name', 'unit_title', 'syllabus_title']) ?? 'Unit pembelajaran';
+  const syllabusId =
+    readString(syllabus, ['id', 'syllabus_id', 'uuid']) ??
+    createFallbackId('syllabus', language, title);
+  const description = readString(syllabus, ['description', 'desc', 'level_description']);
+  const className = readString(syllabus, ['class', 'grade', 'kelas', 'class_name']);
+  const cefr = normalizeCefr(readLevel(syllabus));
+
+  return {
+    id: syllabusId,
+    grade: normalizeGrade(className),
+    level: description ?? 'Level belum tersedia',
+    cefr,
+    subject: languageSubjects[language],
+    language,
+    curriculum: `${languageSubjects[language]} CEFR`,
+    units: [
+      {
+        unit_id: syllabusId,
+        unit_title: title,
+        items: modules
+          .slice()
+          .sort(
+            (first, second) =>
+              (readNumber(first, ['order']) ?? 0) - (readNumber(second, ['order']) ?? 0),
+          )
+          .map((module, index) => {
+            const moduleTitle =
+              readString(module, ['title', 'module_title', 'name']) ?? `Modul ${index + 1}`;
+            const moduleOrder = readNumber(module, ['order']);
+            const moduleStatus = readString(module, ['status']);
+            const topicsValue = module.topic_scope ?? module.topics ?? module.topic ?? module.scope;
+
+            return {
+              item_id:
+                readString(module, ['id', 'module_id', 'uuid']) ??
+                createFallbackId(syllabusId, 'module', moduleOrder ?? index + 1, moduleTitle),
+              module_title: moduleTitle,
+              topics: normalizeTopics(
+                Array.isArray(topicsValue) || typeof topicsValue === 'string'
+                  ? topicsValue
+                  : undefined,
+              ),
+              ...(moduleStatus ? { status: moduleStatus } : {}),
+              ...(moduleOrder !== undefined ? { order: moduleOrder } : {}),
+            };
+          }),
+      },
+    ],
+  };
+}
+
+async function getAuthHeaders() {
+  try {
+    const token = (await cookies()).get('auth-token')?.value;
+    return token ? { Authorization: `Bearer ${token}` } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function getSyllabus({
+  language,
+}: GetSyllabusParams): Promise<SyllabusCatalog | null> {
+  const apiUrl = process.env.SYLLABUS_API_URL ?? process.env.NEXT_PUBLIC_API_URL;
+
+  if (apiUrl) {
+    const url = createApiUrl('syllabi', apiUrl);
+    url.searchParams.set('language', language);
+
+    const authHeaders = await getAuthHeaders();
+    const response = await fetch(url, {
+      cache: 'no-store',
+      ...(authHeaders ? { headers: authHeaders } : {}),
+    });
+
+    if (!response.ok) {
+      const error = (await response.json().catch(() => null)) as { message?: string } | null;
+      throw new Error(error?.message ?? 'Gagal mengambil data silabus');
+    }
+
+    const payload = (await response.json()) as SyllabiApiResponse;
+
+    if (!payload.success || !payload.data) {
+      throw new Error(payload.message ?? 'Gagal mengambil data silabus');
+    }
+
+    return normalizeApiSyllabus(payload.data, language);
+  }
+
+  return englishSyllabi.find((syllabus) => syllabus.language === language) ?? null;
 }

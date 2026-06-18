@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 export const metadata: Metadata = {
   title: 'Pilih Modul - Kaifa',
@@ -12,25 +13,27 @@ function getQueryValue(value: string | string[] | undefined) {
   return typeof value === 'string' ? value : undefined;
 }
 
+function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
+  const language = getQueryValue(value);
+  return language === 'english' || language === 'arabic' ? language : undefined;
+}
+
 export default async function ModulesPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    grade?: string | string[];
-    subject?: string | string[];
+    language?: string | string[];
     unit?: string | string[];
     module?: string | string[];
   }>;
 }) {
   const query = await searchParams;
-  const gradeValue = getQueryValue(query.grade);
-  const subject = getQueryValue(query.subject);
+  const language = getLanguage(query.language);
   const unitId = getQueryValue(query.unit);
   const selectedModule = getQueryValue(query.module);
-  const grade = gradeValue === '9' || gradeValue === '12' ? Number(gradeValue) : null;
-  const catalog = grade && subject ? await getSyllabus({ grade, subject }) : null;
+  const catalog = language ? await getSyllabus({ language }) : null;
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
-  const syllabiHref = grade && subject ? `/syllabi?grade=${grade}&subject=${subject}` : '/syllabi';
+  const syllabiHref = language ? `/syllabi?language=${language}` : '/syllabi';
 
   return (
     <main className="relative min-h-dvh overflow-x-hidden bg-[#f4dfbd] px-3 py-4 text-[#2f2518] sm:px-6 sm:py-8">
@@ -117,7 +120,7 @@ export default async function ModulesPage({
                 <div className="grid gap-4 md:grid-cols-2">
                   {unit.items.map((module, index) => {
                     const isSelected = module.item_id === selectedModule;
-                    const moduleHref = `/assessment?grade=${catalog.grade}&subject=${catalog.subject}&unit=${unit.unit_id}&module=${module.item_id}`;
+                    const moduleHref = `/assessment?language=${catalog.language}&unit=${unit.unit_id}&module=${module.item_id}`;
 
                     return (
                       <article

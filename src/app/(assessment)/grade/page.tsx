@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 export const metadata: Metadata = {
   title: 'Hasil Assessment - Kaifa',
@@ -11,6 +12,11 @@ const levelSteps = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
 function getQueryValue(value: string | string[] | undefined) {
   return typeof value === 'string' ? value : undefined;
+}
+
+function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
+  const language = getQueryValue(value);
+  return language === 'english' || language === 'arabic' ? language : undefined;
 }
 
 function Sparkle({ className }: { className: string }) {
@@ -28,24 +34,21 @@ export default async function GradePage({
   searchParams,
 }: {
   searchParams: Promise<{
-    grade?: string | string[];
-    subject?: string | string[];
+    language?: string | string[];
     unit?: string | string[];
     module?: string | string[];
   }>;
 }) {
   const query = await searchParams;
-  const gradeValue = getQueryValue(query.grade);
-  const subject = getQueryValue(query.subject);
+  const language = getLanguage(query.language);
   const unitId = getQueryValue(query.unit);
   const moduleId = getQueryValue(query.module);
-  const grade = gradeValue === '9' || gradeValue === '12' ? Number(gradeValue) : null;
-  const catalog = grade && subject ? await getSyllabus({ grade, subject }) : null;
+  const catalog = language ? await getSyllabus({ language }) : null;
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
   const learningHref =
     catalog && unit && selectedModule
-      ? `/learning-path?grade=${catalog.grade}&subject=${encodeURIComponent(catalog.subject)}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
+      ? `/learning-path?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
       : '/syllabi';
 
   return (

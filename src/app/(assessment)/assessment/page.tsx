@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AssessmentChat } from '@/features/assessment/components/assessment-chat';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 export const metadata: Metadata = {
   title: 'Assessment - Kaifa',
@@ -12,34 +13,34 @@ function getQueryValue(value: string | string[] | undefined) {
   return typeof value === 'string' ? value : undefined;
 }
 
+function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
+  const language = getQueryValue(value);
+  return language === 'english' || language === 'arabic' ? language : undefined;
+}
+
 export default async function AssessmentPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    grade?: string | string[];
-    subject?: string | string[];
+    language?: string | string[];
     unit?: string | string[];
     module?: string | string[];
   }>;
 }) {
   const query = await searchParams;
-  const gradeValue = getQueryValue(query.grade);
-  const subject = getQueryValue(query.subject);
+  const language = getLanguage(query.language);
   const unitId = getQueryValue(query.unit);
   const moduleId = getQueryValue(query.module);
-  const grade = gradeValue === '9' || gradeValue === '12' ? Number(gradeValue) : null;
-  const catalog = grade && subject ? await getSyllabus({ grade, subject }) : null;
+  const catalog = language ? await getSyllabus({ language }) : null;
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
   const topic =
     selectedModule?.topics?.[0] ?? selectedModule?.module_title ?? 'Conversation Practice';
   const modulesHref =
-    catalog && unit
-      ? `/modules?grade=${catalog.grade}&subject=${catalog.subject}&unit=${unit.unit_id}`
-      : '/modules';
+    catalog && unit ? `/modules?language=${catalog.language}&unit=${unit.unit_id}` : '/modules';
   const gradeHref =
     catalog && unit && selectedModule
-      ? `/grade?grade=${catalog.grade}&subject=${encodeURIComponent(catalog.subject)}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
+      ? `/grade?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
       : '/grade';
 
   return (

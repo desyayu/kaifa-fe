@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { generateLearningPath } from '@/features/learning/services/learning-path.service';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 export const metadata: Metadata = {
   title: 'Learning Path - Kaifa',
@@ -19,29 +20,31 @@ function getQueryValue(value: string | string[] | undefined) {
   return typeof value === 'string' ? value : undefined;
 }
 
+function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
+  const language = getQueryValue(value);
+  return language === 'english' || language === 'arabic' ? language : undefined;
+}
+
 export default async function LearningPathPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    grade?: string | string[];
-    subject?: string | string[];
+    language?: string | string[];
     unit?: string | string[];
     module?: string | string[];
   }>;
 }) {
   const query = await searchParams;
-  const gradeValue = getQueryValue(query.grade);
-  const subject = getQueryValue(query.subject);
+  const language = getLanguage(query.language);
   const unitId = getQueryValue(query.unit);
   const moduleId = getQueryValue(query.module);
-  const grade = gradeValue === '9' || gradeValue === '12' ? Number(gradeValue) : null;
-  const catalog = grade && subject ? await getSyllabus({ grade, subject }) : null;
+  const catalog = language ? await getSyllabus({ language }) : null;
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
   const learningPath = selectedModule ? await generateLearningPath(selectedModule) : null;
   const gradeHref =
     catalog && unit && selectedModule
-      ? `/grade?grade=${catalog.grade}&subject=${encodeURIComponent(catalog.subject)}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
+      ? `/grade?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
       : '/grade';
 
   return (
@@ -131,7 +134,7 @@ export default async function LearningPathPage({
 
               <div className="relative space-y-4 before:absolute before:top-10 before:bottom-10 before:left-6 before:w-1 before:rounded-full before:bg-[#dfcda9] sm:before:left-8">
                 {learningPath.items.map((item, index) => {
-                  const learnHref = `/learn?grade=${catalog.grade}&subject=${encodeURIComponent(catalog.subject)}&unit=${unit.unit_id}&module=${selectedModule.item_id}&path=${item.id}`;
+                  const learnHref = `/learn?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}&path=${item.id}`;
 
                   return (
                     <article
