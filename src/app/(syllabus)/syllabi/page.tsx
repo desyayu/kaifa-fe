@@ -6,7 +6,7 @@ import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types'
 
 export const metadata: Metadata = {
   title: 'Pilih Unit - Kaifa',
-  description: 'Pilih unit pembelajaran sesuai kelas dan bahasa Anda.',
+  description: 'Pilih unit pembelajaran sesuai grade dan bahasa Anda.',
 };
 
 function getQueryValue(value: string | string[] | undefined) {
@@ -28,7 +28,7 @@ const syllabiCopy: Record<
     title: string;
     description: string;
     stats: {
-      class: string;
+      grade: string;
       unit: string;
     };
     unavailableTitle: string;
@@ -50,7 +50,7 @@ const syllabiCopy: Record<
     title: 'Select your learning unit',
     description: 'Pick the theme you want to study, then choose a module inside it.',
     stats: {
-      class: 'Class',
+      grade: 'Grade',
       unit: 'Unit',
     },
     unavailableTitle: 'Syllabus is not available yet',
@@ -72,7 +72,7 @@ const syllabiCopy: Record<
     title: 'اختر وحدة التعلم',
     description: 'اختر الموضوع الذي تريد دراسته، ثم اختر الوحدة الفرعية بداخله.',
     stats: {
-      class: 'الصف',
+      grade: 'الصف الدراسي',
       unit: 'الوحدة',
     },
     unavailableTitle: 'المنهج غير متاح بعد',
@@ -136,7 +136,7 @@ export default async function SyllabiPage({
               {catalog && (
                 <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   {[
-                    [copy.stats.class, String(catalog.grade)],
+                    [copy.stats.grade, String(catalog.grade)],
                     ['CEFR', catalog.cefr],
                     [copy.stats.unit, String(catalog.units.length)],
                   ].map(([label, value]) => (
