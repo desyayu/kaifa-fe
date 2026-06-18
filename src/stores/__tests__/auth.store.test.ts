@@ -28,6 +28,15 @@ describe('useAuthStore', () => {
     expect(result.current.isAuthenticated).toBe(true);
   });
 
+  it('setAuthenticated marks session authenticated without user data', () => {
+    const { result } = renderHook(() => useAuthStore());
+    act(() => {
+      result.current.setAuthenticated();
+    });
+    expect(result.current.user).toBeNull();
+    expect(result.current.isAuthenticated).toBe(true);
+  });
+
   it('clearAuth resets user and isAuthenticated', () => {
     const { result } = renderHook(() => useAuthStore());
     act(() => {

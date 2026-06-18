@@ -6,13 +6,13 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-const mockSetUser = jest.fn();
+const mockSetAuthenticated = jest.fn();
 const mockClearAuth = jest.fn();
 jest.mock('@/stores/auth.store', () => ({
   useAuthStore: () => ({
     user: null,
     isAuthenticated: false,
-    setUser: mockSetUser,
+    setAuthenticated: mockSetAuthenticated,
     clearAuth: mockClearAuth,
   }),
 }));
@@ -23,13 +23,6 @@ jest.mock('../../services/auth.service', () => ({
   loginService: (...args: unknown[]) => mockLoginService(...args),
   logoutService: (...args: unknown[]) => mockLogoutService(...args),
 }));
-
-const mockUser = {
-  id: '1',
-  email: 'test@example.com',
-  name: 'Test User',
-  role: 'student' as const,
-};
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -43,15 +36,24 @@ describe('useAuth', () => {
   });
 
   describe('login', () => {
-    it('calls setUser and redirects to languages on success', async () => {
-      mockLoginService.mockResolvedValueOnce({ user: mockUser, message: 'ok' });
+    it('marks session authenticated and redirects to languages on success', async () => {
+      mockLoginService.mockResolvedValueOnce({
+        success: true,
+        data: {
+          access_token: 'access-token',
+          refresh_token: 'refresh-token',
+          token_type: 'Bearer',
+          access_token_expires_in: 3600,
+          refresh_token_expires_in: 604800,
+        },
+      });
       const { result } = renderHook(() => useAuth());
 
       await act(async () => {
         await result.current.login({ email: 'test@example.com', password: 'password123' });
       });
 
-      expect(mockSetUser).toHaveBeenCalledWith(mockUser);
+      expect(mockSetAuthenticated).toHaveBeenCalled();
       expect(mockPush).toHaveBeenCalledWith('/languages');
       expect(result.current.isLoading).toBe(false);
       expect(result.current.error).toBeNull();

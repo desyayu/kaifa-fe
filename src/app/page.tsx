@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { ClassLoginButtons } from '@/features/auth/components/class-login-buttons';
 import { LoginForm } from '@/features/auth/components/login-form';
 
 export const metadata: Metadata = {
@@ -62,16 +61,6 @@ export default function HomePage() {
               </div>
 
               <LoginForm />
-
-              <div className="my-5 flex items-center gap-3 sm:my-7" aria-hidden="true">
-                <span className="h-px flex-1 bg-[#dfcda9]" />
-                <span className="text-xs font-bold tracking-wider text-[#8b765a] uppercase">
-                  atau pilih kelas
-                </span>
-                <span className="h-px flex-1 bg-[#dfcda9]" />
-              </div>
-
-              <ClassLoginButtons />
 
               <p className="mt-5 text-center text-xs leading-5 break-words text-[#8b765a] sm:mt-7">
                 Akun demo: <span className="font-bold">demo@kaifa.id</span>

@@ -8,7 +8,7 @@ import type { LoginCredentials } from '../types/auth.types';
 
 export function useAuth() {
   const router = useRouter();
-  const { setUser, clearAuth, user, isAuthenticated } = useAuthStore();
+  const { setAuthenticated, clearAuth, user, isAuthenticated } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,7 +18,9 @@ export function useAuth() {
 
     try {
       const response = await loginService(credentials);
-      setUser(response.user);
+      if (response.success) {
+        setAuthenticated();
+      }
       router.push('/languages');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Terjadi kesalahan');

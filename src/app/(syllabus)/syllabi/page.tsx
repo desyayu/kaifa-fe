@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
@@ -19,10 +18,8 @@ export default async function SyllabiPage({
   searchParams: Promise<{ grade?: string | string[]; subject?: string | string[] }>;
 }) {
   const query = await searchParams;
-  const cookieStore = await cookies();
   const queryGrade = getQueryValue(query.grade);
-  const cookieGrade = cookieStore.get('selected-grade')?.value;
-  const gradeValue = queryGrade === '9' || queryGrade === '12' ? queryGrade : cookieGrade;
+  const gradeValue = queryGrade === '9' || queryGrade === '12' ? queryGrade : undefined;
   const subject = getQueryValue(query.subject);
   const grade = gradeValue ? Number(gradeValue) : null;
   const catalog = grade && subject ? await getSyllabus({ grade, subject }) : null;

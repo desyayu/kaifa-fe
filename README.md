@@ -65,24 +65,14 @@ Open [http://localhost:3000](http://localhost:3000). The root path displays the 
 
 ---
 
-## Demo Accounts
-
-The app runs with a mock backend - no real server required.
-
-| Email              | Password      | Role    |
-| ------------------ | ------------- | ------- |
-| `demo@kaifa.id`    | `password123` | student |
-| `teacher@kaifa.id` | `password123` | teacher |
-
----
-
 ## Auth Flow
 
 1. User submits login form -> `POST /api/auth/login`
-2. Server validates credentials, sets `auth-token` httpOnly cookie (7-day expiry)
-3. User state saved to Zustand store (persisted to `localStorage`)
-4. Proxy (`proxy.ts`) guards protected routes such as `/languages` and `/syllabi`
-5. Authenticated users on `/` are redirected to `/languages`
+2. Browser sends credentials to `${NEXT_PUBLIC_API_URL}/auth/login`
+3. Successful login stores `access_token` as `auth-token` and `refresh_token` as same-origin cookies
+4. Zustand marks the session authenticated (persisted to `localStorage`)
+5. Proxy (`proxy.ts`) guards protected routes such as `/languages` and `/syllabi`
+6. Authenticated users on `/` are redirected to `/languages`
 
 ---
 

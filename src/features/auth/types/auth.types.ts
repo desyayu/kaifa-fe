@@ -10,7 +10,15 @@ export interface LoginCredentials {
   password: string;
 }
 
+export interface LoginTokenData {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  access_token_expires_in: number;
+  refresh_token_expires_in: number;
+}
+
 export interface LoginResponse {
-  user: User;
-  message: string;
+  success: true;
+  data: LoginTokenData;
 }

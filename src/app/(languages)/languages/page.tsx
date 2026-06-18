@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 
@@ -41,10 +40,8 @@ export default async function LanguagesPage({
   searchParams: Promise<{ grade?: string | string[] }>;
 }) {
   const query = await searchParams;
-  const cookieStore = await cookies();
   const queryGrade = typeof query.grade === 'string' ? query.grade : undefined;
-  const cookieGrade = cookieStore.get('selected-grade')?.value;
-  const grade = queryGrade === '9' || queryGrade === '12' ? queryGrade : cookieGrade;
+  const grade = queryGrade === '9' || queryGrade === '12' ? queryGrade : undefined;
 
   return (
     <main className="relative min-h-dvh overflow-x-hidden bg-[#f4dfbd] px-3 py-4 text-[#2f2518] sm:px-6 sm:py-8">

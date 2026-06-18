@@ -1,4 +1,4 @@
-import { classLoginService, getMeService, loginService, logoutService } from '../auth.service';
+import { getMeService, loginService, logoutService } from '../auth.service';
 
 const mockFetch = jest.fn();
 global.fetch = mockFetch;
@@ -11,22 +11,37 @@ const mockUser = {
 };
 
 describe('loginService', () => {
-  beforeEach(() => mockFetch.mockClear());
+  beforeEach(() => {
+    mockFetch.mockClear();
+    process.env.NEXT_PUBLIC_API_URL = 'https://api.kaifanesia.com/api';
+    document.cookie = 'auth-token=; Max-Age=0; Path=/';
+    document.cookie = 'refresh-token=; Max-Age=0; Path=/';
+  });
+
+  const loginData = {
+    access_token: 'access-token',
+    refresh_token: 'refresh-token',
+    token_type: 'Bearer',
+    access_token_expires_in: 3600,
+    refresh_token_expires_in: 604800,
+  };
 
   it('returns response data on success', async () => {
-    const data = { user: mockUser, message: 'Login berhasil' };
+    const data = { success: true, data: loginData };
     mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(data) });
 
     const result = await loginService({ email: 'test@example.com', password: 'password123' });
 
     expect(result).toEqual(data);
     expect(mockFetch).toHaveBeenCalledWith(
-      '/api/auth/login',
+      'https://api.kaifanesia.com/api/auth/login',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ email: 'test@example.com', password: 'password123' }),
       }),
     );
+    expect(document.cookie).toContain('auth-token=access-token');
+    expect(document.cookie).toContain('refresh-token=refresh-token');
   });
 
   it('throws error message from response when not ok', async () => {
@@ -47,6 +62,17 @@ describe('loginService', () => {
       'Login gagal',
     );
   });
+
+  it('throws error message from successful HTTP response with failed payload', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ success: false, message: 'Email atau password salah' }),
+    });
+
+    await expect(loginService({ email: 'test@example.com', password: 'wrong' })).rejects.toThrow(
+      'Email atau password salah',
+    );
+  });
 });
 
 describe('logoutService', () => {
@@ -56,26 +82,6 @@ describe('logoutService', () => {
     mockFetch.mockResolvedValueOnce({ ok: true });
     await logoutService();
     expect(mockFetch).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' });
-  });
-});
-
-describe('classLoginService', () => {
-  beforeEach(() => mockFetch.mockClear());
-
-  it('creates a class session', async () => {
-    const data = { user: mockUser, message: 'Login berhasil' };
-    mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(data) });
-
-    const result = await classLoginService('9');
-
-    expect(result).toEqual(data);
-    expect(mockFetch).toHaveBeenCalledWith(
-      '/api/auth/class-login',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ grade: '9' }),
-      }),
-    );
   });
 });
 
