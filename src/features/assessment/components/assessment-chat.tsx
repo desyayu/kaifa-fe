@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 interface AssessmentChatProps {
   gradeHref: string;
   initialReply?: string | undefined;
+  language: SyllabusLanguage;
   moduleId: string;
   moduleTitle: string;
   topic: string;
@@ -61,15 +63,136 @@ declare global {
   }
 }
 
-const assessmentQuestions = [
-  'What is your name, and what do your friends usually call you?',
-  'Where are you from, and what do you like about your hometown?',
-  'Can you tell me about one activity you enjoy after school?',
-  'Please describe someone who inspires you and explain why.',
-  'Tell me about a memorable experience you had recently.',
-  'What is one goal you want to achieve this year?',
-  'Imagine you are meeting a new classmate. How would you start a friendly conversation?',
-];
+const assessmentQuestions = {
+  english: [
+    'What is your name, and what do your friends usually call you?',
+    'Where are you from, and what do you like about your hometown?',
+    'Can you tell me about one activity you enjoy after school?',
+    'Please describe someone who inspires you and explain why.',
+    'Tell me about a memorable experience you had recently.',
+    'What is one goal you want to achieve this year?',
+    'Imagine you are meeting a new classmate. How would you start a friendly conversation?',
+  ],
+  arabic: [
+    'ما اسمك؟ وبماذا يناديك أصدقاؤك عادة؟',
+    'من أين أنت؟ وماذا تحب في مدينتك؟',
+    'حدثني عن نشاط تستمتع به بعد المدرسة.',
+    'صف شخصاً يلهمك واشرح السبب.',
+    'حدثني عن تجربة مميزة مررت بها مؤخراً.',
+    'ما هدف واحد تريد تحقيقه هذا العام؟',
+    'تخيل أنك تقابل زميلاً جديداً. كيف تبدأ محادثة ودية؟',
+  ],
+} satisfies Record<SyllabusLanguage, string[]>;
+
+const assessmentChatCopy = {
+  english: {
+    partnerName: 'Kaifa Learning Partner',
+    active: 'Active',
+    mobileSession: 'Session',
+    conversationHint: 'Start the conversation by typing or using the microphone',
+    fallbackGreeting: (topic: string, question: string) =>
+      `Assalamu'alaikum! Today we'll practice “${topic}”. Let's begin. ${question}`,
+    speechUnavailable: 'AI audio is not available yet.',
+    audioPlayError: 'AI audio could not be played. Please try again.',
+    speechRecognitionUnsupported:
+      'Speech to text is not supported in this browser. You can still type your answer.',
+    microphonePermission: 'Allow microphone access to use this feature.',
+    voiceNotCaptured: 'Your voice was not captured. Please try again.',
+    sendError: 'Your answer could not be sent. Please try again.',
+    stopAudio: 'Stop audio',
+    playAiResponse: 'Play AI response',
+    playing: 'Playing...',
+    listen: 'Listen',
+    listening: 'Listening... please speak',
+    answerLabel: 'Write answer',
+    preparingResult: 'Preparing assessment result...',
+    answerPlaceholder: 'Write your answer...',
+    stopMicrophone: 'Stop microphone',
+    answerWithMicrophone: 'Answer with microphone',
+    sendAnswer: 'Send answer',
+    closeSession: 'Close session details',
+    sessionLabel: 'Practice session',
+    sessionTitle: 'Practice with AI',
+    sessionDescription: 'Answer with confidence. Kaifa will guide you and give feedback.',
+    selectedMaterial: 'Selected material',
+    progressLabel: 'Assessment progress',
+    steps: [
+      ['Listen to AI', 'Press play on the response.'],
+      ['Answer the question', 'Type or use the microphone.'],
+      ['Get feedback', 'AI helps improve your answer.'],
+    ],
+  },
+  arabic: {
+    partnerName: 'شريك التعلم كايفا',
+    active: 'نشط',
+    mobileSession: 'الجلسة',
+    conversationHint: 'ابدأ المحادثة بالكتابة أو باستخدام الميكروفون',
+    fallbackGreeting: (topic: string, question: string) =>
+      `السلام عليكم! سنتدرّب اليوم على “${topic}”. لنبدأ. ${question}`,
+    speechUnavailable: 'صوت الذكاء الاصطناعي غير متاح حالياً.',
+    audioPlayError: 'تعذر تشغيل صوت الذكاء الاصطناعي. حاول مرة أخرى.',
+    speechRecognitionUnsupported:
+      'تحويل الكلام إلى نص غير مدعوم في هذا المتصفح. يمكنك كتابة إجابتك.',
+    microphonePermission: 'اسمح بالوصول إلى الميكروفون لاستخدام هذه الميزة.',
+    voiceNotCaptured: 'لم يتم التقاط صوتك. حاول مرة أخرى.',
+    sendError: 'تعذر إرسال إجابتك. حاول مرة أخرى.',
+    stopAudio: 'إيقاف الصوت',
+    playAiResponse: 'تشغيل رد الذكاء الاصطناعي',
+    playing: 'جارٍ التشغيل...',
+    listen: 'استمع',
+    listening: 'جارٍ الاستماع... تفضل بالكلام',
+    answerLabel: 'اكتب الإجابة',
+    preparingResult: 'جارٍ إعداد نتيجة التقييم...',
+    answerPlaceholder: 'اكتب إجابتك...',
+    stopMicrophone: 'إيقاف الميكروفون',
+    answerWithMicrophone: 'الإجابة بالميكروفون',
+    sendAnswer: 'إرسال الإجابة',
+    closeSession: 'إغلاق تفاصيل الجلسة',
+    sessionLabel: 'جلسة تدريب',
+    sessionTitle: 'تدرّب مع الذكاء الاصطناعي',
+    sessionDescription: 'أجب بثقة. سترافقك كايفا وتقدم لك ملاحظات.',
+    selectedMaterial: 'المادة المختارة',
+    progressLabel: 'تقدم التقييم',
+    steps: [
+      ['استمع إلى الذكاء الاصطناعي', 'اضغط زر التشغيل على الرد.'],
+      ['أجب عن السؤال', 'اكتب أو استخدم الميكروفون.'],
+      ['احصل على ملاحظات', 'يساعدك الذكاء الاصطناعي على تحسين إجابتك.'],
+    ],
+  },
+} satisfies Record<
+  SyllabusLanguage,
+  {
+    partnerName: string;
+    active: string;
+    mobileSession: string;
+    conversationHint: string;
+    fallbackGreeting: (topic: string, question: string) => string;
+    speechUnavailable: string;
+    audioPlayError: string;
+    speechRecognitionUnsupported: string;
+    microphonePermission: string;
+    voiceNotCaptured: string;
+    sendError: string;
+    stopAudio: string;
+    playAiResponse: string;
+    playing: string;
+    listen: string;
+    listening: string;
+    answerLabel: string;
+    preparingResult: string;
+    answerPlaceholder: string;
+    stopMicrophone: string;
+    answerWithMicrophone: string;
+    sendAnswer: string;
+    closeSession: string;
+    sessionLabel: string;
+    sessionTitle: string;
+    sessionDescription: string;
+    selectedMaterial: string;
+    progressLabel: string;
+    steps: [string, string][];
+  }
+>;
 
 function MicrophoneIcon() {
   return (
@@ -102,19 +225,20 @@ function PlayIcon({ isPlaying }: { isPlaying: boolean }) {
 export function AssessmentChat({
   gradeHref,
   initialReply,
+  language,
   moduleId,
   moduleTitle,
   topic,
   unitTitle,
 }: AssessmentChatProps) {
   const router = useRouter();
+  const copy = assessmentChatCopy[language];
+  const questions = assessmentQuestions[language];
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 1,
       role: 'ai',
-      text:
-        initialReply ??
-        `Assalamu'alaikum! Today we'll practice “${topic}”. Let's begin. ${assessmentQuestions[0]}`,
+      text: initialReply ?? copy.fallbackGreeting(topic, questions[0] ?? ''),
     },
   ]);
   const [answeredCount, setAnsweredCount] = useState(0);
@@ -183,7 +307,7 @@ export function AssessmentChat({
 
       if (!response.ok) {
         const error = (await response.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(error?.message ?? 'Suara AI belum tersedia.');
+        throw new Error(error?.message ?? copy.speechUnavailable);
       }
 
       const audioBlob = await response.blob();
@@ -198,14 +322,14 @@ export function AssessmentChat({
       };
       audio.onerror = () => {
         setPlayingId(null);
-        setSpeechNotice('Suara AI belum bisa diputar. Silakan coba lagi.');
+        setSpeechNotice(copy.audioPlayError);
         URL.revokeObjectURL(audioUrl);
         if (audioUrlRef.current === audioUrl) audioUrlRef.current = null;
       };
       await audio.play();
     } catch (error) {
       setPlayingId(null);
-      setSpeechNotice(error instanceof Error ? error.message : 'Suara AI belum tersedia.');
+      setSpeechNotice(error instanceof Error ? error.message : copy.speechUnavailable);
     }
   }
 
@@ -218,25 +342,21 @@ export function AssessmentChat({
 
     const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
     if (!Recognition) {
-      setSpeechNotice(
-        'Speech to text belum didukung browser ini. Kamu tetap bisa mengetik jawaban.',
-      );
+      setSpeechNotice(copy.speechRecognitionUnsupported);
       return;
     }
 
     const recognition = new Recognition();
     recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.lang = 'en-US';
+    recognition.lang = language === 'arabic' ? 'ar-SA' : 'en-US';
     recognition.onresult = (event) => {
       const transcript = event.results[0]?.[0]?.transcript;
       if (transcript) setAnswer(transcript);
     };
     recognition.onerror = (event) => {
       setSpeechNotice(
-        event.error === 'not-allowed'
-          ? 'Izinkan akses mikrofon untuk menggunakan fitur ini.'
-          : 'Suara belum tertangkap. Silakan coba lagi.',
+        event.error === 'not-allowed' ? copy.microphonePermission : copy.voiceNotCaptured,
       );
       setIsListening(false);
     };
@@ -270,7 +390,7 @@ export function AssessmentChat({
       const payload = (await response.json().catch(() => null)) as AssessmentChatResponse | null;
 
       if (!response.ok || !payload?.success || !payload.data?.reply) {
-        throw new Error(payload?.message ?? 'Jawaban belum bisa dikirim. Silakan coba lagi.');
+        throw new Error(payload?.message ?? copy.sendError);
       }
 
       const responseData = payload.data;
@@ -291,9 +411,7 @@ export function AssessmentChat({
       }
     } catch (error) {
       setIsThinking(false);
-      setSpeechNotice(
-        error instanceof Error ? error.message : 'Jawaban belum bisa dikirim. Silakan coba lagi.',
-      );
+      setSpeechNotice(error instanceof Error ? error.message : copy.sendError);
     }
   }
 
@@ -307,13 +425,13 @@ export function AssessmentChat({
               <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-[#fff9e9] bg-[#f2b84b]" />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-black text-[#2f2518]">Kaifa Learning Partner</p>
+              <p className="truncate text-sm font-black text-[#2f2518]">{copy.partnerName}</p>
               <p className="truncate text-xs text-[#75644f]">{moduleTitle}</p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <span className="rounded-xl bg-[#f4ead6] px-2.5 py-1.5 text-[10px] font-black text-[#2f6a43] ring-1 ring-[#dfcda9] sm:text-[11px]">
-              {answeredCount}/{assessmentQuestions.length}
+              {answeredCount}/{questions.length}
             </span>
             <button
               type="button"
@@ -331,12 +449,14 @@ export function AssessmentChat({
                   strokeLinejoin="round"
                 />
               </svg>
-              Sesi
+              {copy.mobileSession}
             </button>
             <span
-              aria-label="Sedang aktif"
-              className="size-2.5 shrink-0 rounded-full bg-[#2f6a43] sm:h-auto sm:w-auto sm:bg-[#e8f1e8] sm:px-3 sm:py-1.5 sm:text-[11px] sm:font-black sm:text-[#2f6a43] sm:before:content-['Sedang_aktif']"
-            />
+              aria-label={copy.active}
+              className="grid size-2.5 shrink-0 place-items-center rounded-full bg-[#2f6a43] sm:size-auto sm:bg-[#e8f1e8] sm:px-3 sm:py-1.5 sm:text-[11px] sm:font-black sm:text-[#2f6a43]"
+            >
+              <span className="hidden sm:inline">{copy.active}</span>
+            </span>
           </div>
         </div>
       </header>
@@ -347,7 +467,7 @@ export function AssessmentChat({
         aria-live="polite"
       >
         <div className="mx-auto rounded-full bg-[#f4ead6] px-3 py-1.5 text-center text-[10px] font-bold text-[#8b765a] sm:w-fit sm:px-4 sm:py-2 sm:text-[11px]">
-          Mulai percakapan dengan mengetik atau menggunakan mikrofon
+          {copy.conversationHint}
         </div>
 
         {messages.map((message) => (
@@ -373,10 +493,10 @@ export function AssessmentChat({
                   type="button"
                   onClick={() => playMessage(message)}
                   className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-xl bg-[#f4ead6] px-3 py-1.5 text-[11px] font-black text-[#49321d] transition hover:bg-[#ead8b7] focus-visible:ring-4 focus-visible:ring-[#7154b7]/30 focus-visible:outline-none"
-                  aria-label={playingId === message.id ? 'Hentikan suara' : 'Putar respons AI'}
+                  aria-label={playingId === message.id ? copy.stopAudio : copy.playAiResponse}
                 >
                   <PlayIcon isPlaying={playingId === message.id} />
-                  {playingId === message.id ? 'Memutar...' : 'Dengarkan'}
+                  {playingId === message.id ? copy.playing : copy.listen}
                 </button>
               )}
             </div>
@@ -405,14 +525,14 @@ export function AssessmentChat({
         <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-[#dfcda9]" aria-hidden="true">
           <div
             className="h-full rounded-full bg-[#2f6a43] transition-[width] duration-500"
-            style={{ width: `${(answeredCount / assessmentQuestions.length) * 100}%` }}
+            style={{ width: `${(answeredCount / questions.length) * 100}%` }}
           />
         </div>
         {speechNotice && <p className="mb-2 text-xs font-bold text-[#9a5b29]">{speechNotice}</p>}
         {isListening && (
           <div className="mb-3 flex items-center justify-center gap-2 rounded-2xl bg-[#fce8e4] px-4 py-2.5 text-xs font-black text-[#b64638]">
             <span className="size-2 animate-pulse rounded-full bg-[#d55242]" />
-            Mendengarkan... silakan bicara
+            {copy.listening}
           </div>
         )}
 
@@ -424,7 +544,7 @@ export function AssessmentChat({
           }}
         >
           <label htmlFor="assessment-answer" className="sr-only">
-            Tulis jawaban
+            {copy.answerLabel}
           </label>
           <textarea
             id="assessment-answer"
@@ -437,7 +557,7 @@ export function AssessmentChat({
               }
             }}
             rows={1}
-            placeholder={isFinishing ? 'Menyiapkan hasil assessment...' : 'Tulis jawabanmu...'}
+            placeholder={isFinishing ? copy.preparingResult : copy.answerPlaceholder}
             disabled={isFinishing}
             className="min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-[#d9c4a0] bg-[#fffdf7] px-3 py-2.5 text-base text-[#2f2518] placeholder:text-[#9d8c73] focus:border-[#7154b7] focus:ring-4 focus:ring-[#7154b7]/15 focus:outline-none sm:min-h-12 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm"
           />
@@ -447,7 +567,7 @@ export function AssessmentChat({
             className={`grid size-11 shrink-0 place-items-center rounded-xl text-white shadow-[0_3px_0_rgba(73,50,29,0.25)] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#d55242]/30 focus-visible:outline-none sm:size-12 sm:rounded-2xl sm:shadow-[0_5px_0_rgba(73,50,29,0.25)] ${
               isListening ? 'bg-[#d55242]' : 'bg-[#2f6a43]'
             }`}
-            aria-label={isListening ? 'Hentikan mikrofon' : 'Jawab dengan mikrofon'}
+            aria-label={isListening ? copy.stopMicrophone : copy.answerWithMicrophone}
             aria-pressed={isListening}
           >
             <MicrophoneIcon />
@@ -456,7 +576,7 @@ export function AssessmentChat({
             type="submit"
             disabled={!answer.trim() || isThinking || isFinishing}
             className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#7154b7] text-white shadow-[0_3px_0_#52388d] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/30 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 sm:size-12 sm:rounded-2xl sm:shadow-[0_5px_0_#52388d]"
-            aria-label="Kirim jawaban"
+            aria-label={copy.sendAnswer}
           >
             <svg viewBox="0 0 24 24" className="size-5" fill="none" aria-hidden="true">
               <path
@@ -482,7 +602,7 @@ export function AssessmentChat({
             type="button"
             className="absolute inset-0 cursor-default"
             onClick={() => setIsSessionOpen(false)}
-            aria-label="Tutup detail sesi"
+            aria-label={copy.closeSession}
           />
           <section className="relative max-h-[85dvh] w-full overflow-y-auto rounded-[1.75rem] border border-white/60 bg-[#fff9e9] pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-18px_55px_rgba(47,37,24,0.28)]">
             <div className="sticky top-0 z-10 grid grid-cols-[2.25rem_1fr_2.25rem] items-center border-b border-[#ead8b7] bg-[#fff9e9]/95 px-3 py-3 backdrop-blur">
@@ -492,7 +612,7 @@ export function AssessmentChat({
                 type="button"
                 onClick={() => setIsSessionOpen(false)}
                 className="grid size-9 place-items-center rounded-xl bg-[#f4ead6] text-lg font-bold text-[#49321d] ring-1 ring-[#dfcda9] transition hover:bg-[#ead8b7] focus-visible:ring-4 focus-visible:ring-[#7154b7]/30 focus-visible:outline-none"
-                aria-label="Tutup detail sesi"
+                aria-label={copy.closeSession}
               >
                 ×
               </button>
@@ -502,45 +622,41 @@ export function AssessmentChat({
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.18),transparent_25%),linear-gradient(155deg,transparent_45%,rgba(0,0,0,0.18))]" />
               <div className="relative">
                 <span className="inline-flex rounded-full bg-[#fff6df]/15 px-3 py-1.5 text-xs font-bold ring-1 ring-[#fff6df]/25">
-                  Sesi latihan
+                  {copy.sessionLabel}
                 </span>
                 <h2 id="mobile-session-title" className="mt-3 text-2xl font-black">
-                  Latihan bersama AI
+                  {copy.sessionTitle}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-[#fff6df]/75">
-                  Jawab dengan percaya diri. Kaifa akan menemani dan memberi masukan.
+                  {copy.sessionDescription}
                 </p>
               </div>
             </div>
 
             <div className="p-5">
               <p className="text-[11px] font-black tracking-[0.16em] text-[#7b62bd] uppercase">
-                Materi pilihan
+                {copy.selectedMaterial}
               </p>
               <h3 className="mt-2 text-xl font-black">{moduleTitle}</h3>
               <p className="mt-1 text-sm leading-6 text-[#75644f]">{unitTitle}</p>
 
               <div className="mt-5 rounded-2xl bg-[#f4ead6] p-4">
                 <div className="flex items-center justify-between gap-3 text-xs font-black">
-                  <span>Progress assessment</span>
+                  <span>{copy.progressLabel}</span>
                   <span className="text-[#2f6a43]">
-                    {answeredCount}/{assessmentQuestions.length}
+                    {answeredCount}/{questions.length}
                   </span>
                 </div>
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#dfcda9]">
                   <div
                     className="h-full rounded-full bg-[#2f6a43] transition-[width] duration-500"
-                    style={{ width: `${(answeredCount / assessmentQuestions.length) * 100}%` }}
+                    style={{ width: `${(answeredCount / questions.length) * 100}%` }}
                   />
                 </div>
               </div>
 
               <div className="mt-5 grid gap-3">
-                {[
-                  ['Dengarkan AI', 'Tekan tombol play pada respons.'],
-                  ['Jawab pertanyaan', 'Ketik atau gunakan mikrofon.'],
-                  ['Dapatkan masukan', 'AI membantu memperbaiki jawaban.'],
-                ].map(([title, description], index) => (
+                {copy.steps.map(([title, description], index) => (
                   <div
                     key={title}
                     className="flex gap-3 rounded-2xl border border-[#ead8b7] bg-white/60 p-3"
