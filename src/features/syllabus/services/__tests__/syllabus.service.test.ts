@@ -1,4 +1,4 @@
-import { getSyllabus } from '../syllabus.service';
+import { getSyllabus, getSyllabusModules } from '../syllabus.service';
 
 jest.mock('next/headers', () => ({
   cookies: jest.fn(async () => ({
@@ -45,19 +45,41 @@ describe('getSyllabus', () => {
 
   it('uses backend API when SYLLABUS_API_URL is configured', async () => {
     process.env.SYLLABUS_API_URL = 'https://api.example.com/api';
-    const fetchMock = jest.fn().mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        success: true,
-        data: {
-          id: 'syl-eng-ix-01',
-          language: 'english',
-          title: 'Unit 1 - Personal Identity & Social Interaction',
-          description: 'Kelas IX SMP Islam (CEFR A2 to B1)',
-          class: 'IX',
-          level: ['A2', 'B1'],
-          icon: '👋',
-          modules: [
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            id: 'syl-eng-ix-01',
+            language: 'english',
+            title: 'Unit 1 - Personal Identity & Social Interaction',
+            description: 'Kelas IX SMP Islam (CEFR A2 to B1)',
+            class: 'IX',
+            level: ['A2', 'B1'],
+            icon: '👋',
+            modules: [
+              {
+                id: 'mod-eng-ix-01-01',
+                syllabus_id: 'syl-eng-ix-01',
+                language: 'english',
+                title: 'Introducing Yourself',
+                description: 'string',
+                topic_scope:
+                  'Greetings & Islamic Etiquette, Personal Information, Talking About Yourself',
+                status: 'available',
+                order: 1,
+              },
+            ],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: [
             {
               id: 'mod-eng-ix-01-01',
               syllabus_id: 'syl-eng-ix-01',
@@ -70,9 +92,8 @@ describe('getSyllabus', () => {
               order: 1,
             },
           ],
-        },
-      }),
-    });
+        }),
+      });
     global.fetch = fetchMock;
 
     const result = await getSyllabus({ language: 'english' });
@@ -105,6 +126,10 @@ describe('getSyllabus', () => {
       new URL('https://api.example.com/api/syllabi?language=english'),
       { cache: 'no-store', headers: { Authorization: 'Bearer access-token' } },
     );
+    expect(fetchMock).toHaveBeenCalledWith(
+      new URL('https://api.example.com/api/syllabi/syl-eng-ix-01/modules'),
+      { cache: 'no-store', headers: { Authorization: 'Bearer access-token' } },
+    );
   });
 
   it('throws backend message when API returns an error payload', async () => {
@@ -119,19 +144,25 @@ describe('getSyllabus', () => {
 
   it('handles API payload without level or modules', async () => {
     process.env.SYLLABUS_API_URL = 'https://api.example.com/api';
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        success: true,
-        data: {
-          id: 'syl-eng-ix-01',
-          language: 'english',
-          title: 'Unit 1 - Personal Identity & Social Interaction',
-          class: 'IX',
-          icon: '👋',
-        },
-      }),
-    });
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            id: 'syl-eng-ix-01',
+            language: 'english',
+            title: 'Unit 1 - Personal Identity & Social Interaction',
+            class: 'IX',
+            icon: '👋',
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: [] }),
+      });
 
     const result = await getSyllabus({ language: 'english' });
 
@@ -149,17 +180,23 @@ describe('getSyllabus', () => {
 
   it('creates stable fallback ids when API omits ids', async () => {
     process.env.SYLLABUS_API_URL = 'https://api.example.com/api';
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        success: true,
-        data: {
-          language: 'english',
-          title: 'Personal Identity',
-          modules: [{ title: 'Introducing Yourself', order: 1 }],
-        },
-      }),
-    });
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            language: 'english',
+            title: 'Personal Identity',
+            modules: [{ title: 'Introducing Yourself', order: 1 }],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: [] }),
+      });
 
     const result = await getSyllabus({ language: 'english' });
 
@@ -172,31 +209,37 @@ describe('getSyllabus', () => {
 
   it('normalizes wrapped syllabus and module payloads', async () => {
     process.env.SYLLABUS_API_URL = 'https://api.example.com/api';
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        success: true,
-        data: {
-          syllabus: {
-            syllabus_id: 'syl-eng-ix-01',
-            language: 'english',
-            syllabus_title: 'Unit 1 - Personal Identity & Social Interaction',
-            desc: 'Kelas IX SMP Islam (CEFR A2 to B1)',
-            grade: 'IX',
-            cefr: ['A2', 'B1'],
-          },
-          modules: [
-            {
-              module_id: 'mod-eng-ix-01-01',
-              module_title: 'Introducing Yourself',
-              topics: ['Greetings & Islamic Etiquette', 'Personal Information'],
-              status: 'available',
-              order: '1',
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            syllabus: {
+              syllabus_id: 'syl-eng-ix-01',
+              language: 'english',
+              syllabus_title: 'Unit 1 - Personal Identity & Social Interaction',
+              desc: 'Kelas IX SMP Islam (CEFR A2 to B1)',
+              grade: 'IX',
+              cefr: ['A2', 'B1'],
             },
-          ],
-        },
-      }),
-    });
+            modules: [
+              {
+                module_id: 'mod-eng-ix-01-01',
+                module_title: 'Introducing Yourself',
+                topics: ['Greetings & Islamic Etiquette', 'Personal Information'],
+                status: 'available',
+                order: '1',
+              },
+            ],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: [] }),
+      });
 
     const result = await getSyllabus({ language: 'english' });
 
@@ -219,5 +262,59 @@ describe('getSyllabus', () => {
         },
       ],
     });
+  });
+
+  it('fetches modules from syllabus modules endpoint', async () => {
+    process.env.SYLLABUS_API_URL = 'https://api.example.com/api';
+    const fetchMock = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: [
+          {
+            id: 'mod-eng-ix-01-01',
+            syllabus_id: 'syl-eng-ix-01',
+            language: 'english',
+            title: 'Introducing Yourself',
+            topic_scope:
+              'Greetings & Islamic Etiquette, Personal Information, Talking About Yourself',
+            status: 'available',
+            order: 1,
+          },
+        ],
+      }),
+    });
+    global.fetch = fetchMock;
+
+    const result = await getSyllabusModules({
+      syllabusId: 'syl-eng-ix-01',
+      language: 'english',
+    });
+
+    expect(result).toEqual([
+      {
+        item_id: 'mod-eng-ix-01-01',
+        module_title: 'Introducing Yourself',
+        topics: ['Greetings & Islamic Etiquette', 'Personal Information', 'Talking About Yourself'],
+        status: 'available',
+        order: 1,
+      },
+    ]);
+    expect(fetchMock).toHaveBeenCalledWith(
+      new URL('https://api.example.com/api/syllabi/syl-eng-ix-01/modules'),
+      { cache: 'no-store', headers: { Authorization: 'Bearer access-token' } },
+    );
+  });
+
+  it('throws backend message when modules endpoint returns an error payload', async () => {
+    process.env.SYLLABUS_API_URL = 'https://api.example.com/api';
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: false, message: 'invalid request body' }),
+    });
+
+    await expect(
+      getSyllabusModules({ syllabusId: 'syl-eng-ix-01', language: 'english' }),
+    ).rejects.toThrow('invalid request body');
   });
 });

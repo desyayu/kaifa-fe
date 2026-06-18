@@ -29,6 +29,11 @@ export interface GetSyllabusParams {
   language: SyllabusLanguage;
 }
 
+export interface GetSyllabusModulesParams {
+  syllabusId: string;
+  language: SyllabusLanguage;
+}
+
 export interface SyllabiApiModule {
   id?: string;
   syllabus_id?: string;
@@ -52,6 +57,12 @@ export interface SyllabiApiData {
 }
 
 export interface SyllabiApiResponse {
+  success: boolean;
+  data?: unknown;
+  message?: string;
+}
+
+export interface SyllabusModulesApiResponse {
   success: boolean;
   data?: unknown;
   message?: string;

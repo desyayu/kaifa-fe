@@ -1,8 +1,11 @@
 import { cookies } from 'next/headers';
 import { englishSyllabi } from '../data/syllabus.mock';
 import type {
+  GetSyllabusModulesParams,
   GetSyllabusParams,
   SyllabiApiResponse,
+  SyllabusModule,
+  SyllabusModulesApiResponse,
   SyllabusCatalog,
   SyllabusLanguage,
 } from '../types/syllabus.types';
@@ -193,6 +196,40 @@ function getSyllabusRecord(data: unknown) {
   return { root, syllabus, modules };
 }
 
+function normalizeApiModules(modules: ApiRecord[], syllabusId: string): SyllabusModule[] {
+  return modules
+    .slice()
+    .sort(
+      (first, second) => (readNumber(first, ['order']) ?? 0) - (readNumber(second, ['order']) ?? 0),
+    )
+    .map((module, index) => {
+      const moduleTitle =
+        readString(module, ['title', 'module_title', 'name']) ?? `Modul ${index + 1}`;
+      const moduleOrder = readNumber(module, ['order']);
+      const moduleStatus = readString(module, ['status']);
+      const topicsValue = module.topic_scope ?? module.topics ?? module.topic ?? module.scope;
+
+      return {
+        item_id:
+          readString(module, ['id', 'module_id', 'uuid']) ??
+          createFallbackId(syllabusId, 'module', moduleOrder ?? index + 1, moduleTitle),
+        module_title: moduleTitle,
+        topics: normalizeTopics(
+          Array.isArray(topicsValue) || typeof topicsValue === 'string' ? topicsValue : undefined,
+        ),
+        ...(moduleStatus ? { status: moduleStatus } : {}),
+        ...(moduleOrder !== undefined ? { order: moduleOrder } : {}),
+      };
+    })
+    .filter((module) => {
+      if (!module.status) {
+        return true;
+      }
+
+      return module.status === 'available';
+    });
+}
+
 function normalizeApiSyllabus(data: unknown, requestedLanguage: SyllabusLanguage): SyllabusCatalog {
   const { syllabus, modules } = getSyllabusRecord(data);
 
@@ -225,33 +262,7 @@ function normalizeApiSyllabus(data: unknown, requestedLanguage: SyllabusLanguage
       {
         unit_id: syllabusId,
         unit_title: title,
-        items: modules
-          .slice()
-          .sort(
-            (first, second) =>
-              (readNumber(first, ['order']) ?? 0) - (readNumber(second, ['order']) ?? 0),
-          )
-          .map((module, index) => {
-            const moduleTitle =
-              readString(module, ['title', 'module_title', 'name']) ?? `Modul ${index + 1}`;
-            const moduleOrder = readNumber(module, ['order']);
-            const moduleStatus = readString(module, ['status']);
-            const topicsValue = module.topic_scope ?? module.topics ?? module.topic ?? module.scope;
-
-            return {
-              item_id:
-                readString(module, ['id', 'module_id', 'uuid']) ??
-                createFallbackId(syllabusId, 'module', moduleOrder ?? index + 1, moduleTitle),
-              module_title: moduleTitle,
-              topics: normalizeTopics(
-                Array.isArray(topicsValue) || typeof topicsValue === 'string'
-                  ? topicsValue
-                  : undefined,
-              ),
-              ...(moduleStatus ? { status: moduleStatus } : {}),
-              ...(moduleOrder !== undefined ? { order: moduleOrder } : {}),
-            };
-          }),
+        items: normalizeApiModules(modules, syllabusId),
       },
     ],
   };
@@ -264,6 +275,39 @@ async function getAuthHeaders() {
   } catch {
     return undefined;
   }
+}
+
+export async function getSyllabusModules({
+  syllabusId,
+}: GetSyllabusModulesParams): Promise<SyllabusModule[]> {
+  const apiUrl = process.env.SYLLABUS_API_URL ?? process.env.NEXT_PUBLIC_API_URL;
+
+  if (!apiUrl) {
+    const syllabus = englishSyllabi.find(
+      (item) => item.id === syllabusId || item.units.some((unit) => unit.unit_id === syllabusId),
+    );
+    return syllabus?.units.find((unit) => unit.unit_id === syllabusId)?.items ?? [];
+  }
+
+  const url = createApiUrl(`syllabi/${encodeURIComponent(syllabusId)}/modules`, apiUrl);
+  const authHeaders = await getAuthHeaders();
+  const response = await fetch(url, {
+    cache: 'no-store',
+    ...(authHeaders ? { headers: authHeaders } : {}),
+  });
+
+  if (!response.ok) {
+    const error = (await response.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(error?.message ?? 'Gagal mengambil data modul');
+  }
+
+  const payload = (await response.json()) as SyllabusModulesApiResponse;
+
+  if (!payload.success || !payload.data) {
+    throw new Error(payload.message ?? 'Gagal mengambil data modul');
+  }
+
+  return normalizeApiModules(readRecords(payload.data), syllabusId);
 }
 
 export async function getSyllabus({
@@ -292,7 +336,29 @@ export async function getSyllabus({
       throw new Error(payload.message ?? 'Gagal mengambil data silabus');
     }
 
-    return normalizeApiSyllabus(payload.data, language);
+    const catalog = normalizeApiSyllabus(payload.data, language);
+
+    try {
+      const modules = await getSyllabusModules({
+        syllabusId: catalog.id,
+        language: catalog.language,
+      });
+
+      if (modules.length > 0 || catalog.units[0]?.items.length === 0) {
+        return {
+          ...catalog,
+          units: catalog.units.map((unit) =>
+            unit.unit_id === catalog.id ? { ...unit, items: modules } : unit,
+          ),
+        };
+      }
+    } catch (error) {
+      if (catalog.units[0]?.items.length === 0) {
+        throw error;
+      }
+    }
+
+    return catalog;
   }
 
   return englishSyllabi.find((syllabus) => syllabus.language === language) ?? null;
