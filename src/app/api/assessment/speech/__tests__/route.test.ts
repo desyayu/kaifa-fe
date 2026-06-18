@@ -17,7 +17,7 @@ class MockResponse {
   readonly headers: MockHeaders;
   readonly ok: boolean;
   readonly status: number;
-  private jsonBody?: unknown;
+  protected jsonBody?: unknown;
 
   constructor(body?: unknown, init?: ResponseInit) {
     this.body = body;
@@ -40,12 +40,25 @@ class MockResponse {
   }
 }
 
+class MockNextResponse extends MockResponse {
+  readonly cookies = {
+    set: jest.fn(),
+  };
+
+  static json(body: unknown, init?: ResponseInit) {
+    const response = new MockNextResponse(undefined, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', ...(init?.headers as object) },
+    });
+    response.jsonBody = body;
+    return response;
+  }
+}
+
 (global as { Response?: unknown }).Response = MockResponse;
 
 jest.mock('next/server', () => ({
-  NextResponse: {
-    json: (body: unknown, init?: ResponseInit) => MockResponse.json(body, init),
-  },
+  NextResponse: MockNextResponse,
 }));
 
 const { POST } = jest.requireActual('../route') as typeof SpeechRoute;

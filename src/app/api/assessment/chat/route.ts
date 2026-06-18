@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import type { SendAssessmentChatResponse } from '@/features/assessment/types/assessment.types';
-
-function createApiUrl(endpoint: string, baseUrl: string) {
-  return new URL(endpoint, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
-}
+import { fetchWithAuthRefresh, setAuthCookies } from '@/features/auth/server/token-refresh';
 
 export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as {
@@ -35,28 +32,35 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const token = request.cookies.get('auth-token')?.value;
-  const apiResponse = await fetch(createApiUrl('assessment/chat', apiBaseUrl), {
-    method: 'POST',
-    cache: 'no-store',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  const { response: apiResponse, tokens } = await fetchWithAuthRefresh({
+    apiBaseUrl,
+    endpoint: 'assessment/chat',
+    request,
+    init: {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ module_id: moduleId, user_text: userText }),
     },
-    body: JSON.stringify({ module_id: moduleId, user_text: userText }),
   });
 
   const payload = (await apiResponse.json().catch(() => null)) as SendAssessmentChatResponse | null;
 
   if (!apiResponse.ok || !payload?.success || !payload.data?.reply) {
-    return NextResponse.json(
+    const response = NextResponse.json(
       {
         success: false,
         message: payload?.message ?? 'Gagal mengirim jawaban assessment',
       },
       { status: apiResponse.ok ? 500 : apiResponse.status },
     );
+    if (tokens) setAuthCookies(response, tokens);
+    return response;
   }
 
-  return NextResponse.json(payload, { status: 200 });
+  const response = NextResponse.json(payload, { status: 200 });
+  if (tokens) setAuthCookies(response, tokens);
+  return response;
 }

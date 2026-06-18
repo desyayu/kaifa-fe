@@ -22,3 +22,13 @@ export interface LoginResponse {
   success: true;
   data: LoginTokenData;
 }
+
+export type RefreshTokenResponse =
+  | {
+      success: true;
+      data: LoginTokenData;
+    }
+  | {
+      success: false;
+      message?: string;
+    };

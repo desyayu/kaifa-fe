@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { setAuthCookies } from '@/features/auth/server/token-refresh';
 import type { LoginResponse } from '@/features/auth/types/auth.types';
 
 interface LoginErrorResponse {
@@ -48,23 +49,7 @@ export async function POST(request: NextRequest) {
   }
 
   const response = NextResponse.json(payload, { status: 200 });
-  const { access_token, refresh_token, access_token_expires_in, refresh_token_expires_in } =
-    payload.data;
-
-  response.cookies.set('auth-token', access_token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: access_token_expires_in,
-    path: '/',
-  });
-  response.cookies.set('refresh-token', refresh_token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: refresh_token_expires_in,
-    path: '/',
-  });
+  setAuthCookies(response, payload.data);
 
   return response;
 }

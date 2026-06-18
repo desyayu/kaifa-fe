@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-
-function createApiUrl(endpoint: string, baseUrl: string) {
-  return new URL(endpoint, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
-}
+import { fetchWithAuthRefresh, setAuthCookies } from '@/features/auth/server/token-refresh';
 
 export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as { user_text?: string } | null;
@@ -22,31 +19,38 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const token = request.cookies.get('auth-token')?.value;
-  const apiResponse = await fetch(createApiUrl('assessment/speech', apiBaseUrl), {
-    method: 'POST',
-    cache: 'no-store',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  const { response: apiResponse, tokens } = await fetchWithAuthRefresh({
+    apiBaseUrl,
+    endpoint: 'assessment/speech',
+    request,
+    init: {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ user_text: userText }),
     },
-    body: JSON.stringify({ user_text: userText }),
   });
 
   if (!apiResponse.ok) {
     const error = (await apiResponse.json().catch(() => null)) as { message?: string } | null;
 
-    return NextResponse.json(
+    const response = NextResponse.json(
       { success: false, message: error?.message ?? 'Gagal mengambil suara AI' },
       { status: apiResponse.status },
     );
+    if (tokens) setAuthCookies(response, tokens);
+    return response;
   }
 
-  return new Response(apiResponse.body, {
+  const response = new NextResponse(apiResponse.body, {
     status: 200,
     headers: {
       'Content-Type': apiResponse.headers.get('content-type') ?? 'audio/mpeg',
       'Cache-Control': 'no-store',
     },
   });
+  if (tokens) setAuthCookies(response, tokens);
+  return response;
 }
