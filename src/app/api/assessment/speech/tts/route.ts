@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
 
   const { response: apiResponse, tokens } = await fetchWithAuthRefresh({
     apiBaseUrl,
-    endpoint: 'assessment/speech',
+    endpoint: 'assessment/speech/tts',
     request,
     init: {
       method: 'POST',

@@ -72,7 +72,7 @@ function createRequest(body: unknown, token = 'access-token') {
   } as Parameters<typeof POST>[0];
 }
 
-describe('POST /api/assessment/speech', () => {
+describe('POST /api/assessment/speech/tts', () => {
   const originalApiUrl = process.env.NEXT_PUBLIC_API_URL;
 
   afterEach(() => {
@@ -99,7 +99,7 @@ describe('POST /api/assessment/speech', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('audio/mpeg');
     expect(fetchMock).toHaveBeenCalledWith(
-      new URL('https://api.example.com/api/assessment/speech'),
+      new URL('https://api.example.com/api/assessment/speech/tts'),
       {
         method: 'POST',
         cache: 'no-store',
