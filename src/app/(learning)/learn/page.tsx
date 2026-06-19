@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { LearningChat } from '@/features/learning/components/learning-chat';
 import {
   generateLearningPath,
+  serializeLearningPathForApi,
   startLearningChat,
 } from '@/features/learning/services/learning-path.service';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
@@ -90,6 +91,14 @@ export default async function LearnPage({
     ? await generateLearningPath(selectedModule, { level }).catch(() => null)
     : null;
   const selectedPath = learningPath?.items.find((item) => item.id === pathId);
+  const chatLearningPath =
+    catalog && selectedModule && learningPath
+      ? serializeLearningPathForApi({
+          ...learningPath,
+          language: catalog.language,
+          moduleId: selectedModule.item_id,
+        })
+      : null;
   const chatSession =
     catalog && selectedModule && learningPath && selectedPath
       ? await startLearningChat({
@@ -131,7 +140,7 @@ export default async function LearnPage({
           </span>
         </header>
 
-        {!catalog || !unit || !selectedModule || !selectedPath ? (
+        {!catalog || !unit || !selectedModule || !selectedPath || !chatLearningPath ? (
           <section className="rounded-3xl border border-white/60 bg-[#fff9e9] px-5 py-16 text-center shadow-[0_24px_70px_rgba(91,58,24,0.24)]">
             <h1 className="text-3xl font-black">{copy.notFoundTitle}</h1>
             <p className="mt-2 text-sm text-[#75644f]">{copy.notFoundDescription}</p>
@@ -182,10 +191,15 @@ export default async function LearnPage({
 
             <LearningChat
               initialParagraph={chatSession?.paragraph ?? chatSession?.listening_state?.paragraph}
+              initialListeningState={chatSession?.listening_state}
               initialReply={chatSession?.reply}
               language={pageLanguage}
+              learningPath={chatLearningPath}
+              level={chatLearningPath.level}
+              moduleId={selectedModule.item_id}
               moduleTitle={selectedModule.module_title}
               objective={selectedPath.objective}
+              stepOrder={selectedPath.order}
               topic={selectedPath.title}
             />
           </div>

@@ -76,6 +76,8 @@ export interface StartLearningChatResponse {
   message?: string;
 }
 
+export type SendLearningChatResponse = StartLearningChatResponse;
+
 export interface StartLearningChatParams {
   moduleId: string;
   level: string;

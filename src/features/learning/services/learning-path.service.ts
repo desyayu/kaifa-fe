@@ -145,7 +145,9 @@ export async function generateLearningPath(
   return normalizeApiLearningPath(payload, module);
 }
 
-function serializeLearningPathForApi(learningPath: LearningPath): GenerateLearningPathApiData {
+export function serializeLearningPathForApi(
+  learningPath: LearningPath,
+): GenerateLearningPathApiData {
   return {
     language: learningPath.language ?? 'english',
     module_id: learningPath.moduleId ?? '',
