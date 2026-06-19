@@ -1,7 +1,14 @@
 export interface SyllabusModule {
   item_id: string;
   module_title: string;
+  activities?: string[];
+  description?: string;
+  estimation_duration_minutes?: number;
+  grammar_focus?: string[];
+  mastery_threshold?: number;
   topics?: string[];
+  topic_scope_terms?: string[];
+  vocabulary_load?: number;
   status?: string;
   order?: number;
 }
@@ -41,6 +48,12 @@ export interface SyllabiApiModule {
   title?: string;
   description?: string;
   topic_scope?: string;
+  activities?: string[];
+  vocabulary_load?: number;
+  grammar_focus?: string[];
+  topic_scope_terms?: string[];
+  estimation_duration_minutes?: number;
+  mastery_threshold?: number;
   status?: string;
   order?: number;
 }

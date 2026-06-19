@@ -6,6 +6,7 @@ import type { AssessmentResult } from '@/features/assessment/types/assessment.ty
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 interface AssessmentChatProps {
+  activitySteps: string[];
   gradeHref: string;
   initialReply?: string | undefined;
   language: SyllabusLanguage;
@@ -98,11 +99,6 @@ const assessmentChatCopy = {
     sessionDescription: 'Answer with confidence. Kaifa will guide you and give feedback.',
     selectedMaterial: 'Selected material',
     progressLabel: 'Assessment progress',
-    steps: [
-      ['Listen to AI', 'Press play on the response.'],
-      ['Answer the question', 'Type or use the microphone.'],
-      ['Get feedback', 'AI helps improve your answer.'],
-    ],
   },
   arabic: {
     partnerName: 'شريك التعلم كايفا',
@@ -136,11 +132,6 @@ const assessmentChatCopy = {
     sessionDescription: 'أجب بثقة. سترافقك كايفا وتقدم لك ملاحظات.',
     selectedMaterial: 'المادة المختارة',
     progressLabel: 'تقدم التقييم',
-    steps: [
-      ['استمع إلى الذكاء الاصطناعي', 'اضغط زر التشغيل على الرد.'],
-      ['أجب عن السؤال', 'اكتب أو استخدم الميكروفون.'],
-      ['احصل على ملاحظات', 'يساعدك الذكاء الاصطناعي على تحسين إجابتك.'],
-    ],
   },
 } satisfies Record<
   SyllabusLanguage,
@@ -174,7 +165,6 @@ const assessmentChatCopy = {
     sessionDescription: string;
     selectedMaterial: string;
     progressLabel: string;
-    steps: [string, string][];
   }
 >;
 
@@ -207,6 +197,7 @@ function PlayIcon({ isPlaying }: { isPlaying: boolean }) {
 }
 
 export function AssessmentChat({
+  activitySteps,
   gradeHref,
   initialReply,
   language,
@@ -720,17 +711,16 @@ export function AssessmentChat({
               </div>
 
               <div className="mt-5 grid gap-3">
-                {copy.steps.map(([title, description], index) => (
+                {activitySteps.map((title, index) => (
                   <div
                     key={title}
-                    className="flex gap-3 rounded-2xl border border-[#ead8b7] bg-white/60 p-3"
+                    className="flex items-center gap-3 rounded-2xl border border-[#ead8b7] bg-white/60 p-3"
                   >
                     <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#f2b84b] text-xs font-black text-[#49321d]">
                       {index + 1}
                     </span>
-                    <div>
-                      <p className="text-xs font-black">{title}</p>
-                      <p className="mt-0.5 text-[11px] leading-4 text-[#8b765a]">{description}</p>
+                    <div className="min-w-0">
+                      <p className="text-xs leading-4 font-black">{title}</p>
                     </div>
                   </div>
                 ))}
