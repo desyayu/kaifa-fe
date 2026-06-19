@@ -269,6 +269,19 @@ export function AssessmentGradeResult({
   const areas = readStringArray(result, ['areas']);
   const recommendations = readList(result, ['recommendations', 'recommendation']);
   const nextSteps = readList(result, ['next_steps', 'nextSteps']);
+  const learningPathHref = useMemo(() => {
+    if (!level) {
+      return learningHref;
+    }
+
+    try {
+      const url = new URL(learningHref, 'https://kaifa.local');
+      url.searchParams.set('level', level);
+      return `${url.pathname}${url.search}`;
+    } catch {
+      return learningHref;
+    }
+  }, [learningHref, level]);
   const extraEntries = useMemo(
     () =>
       Object.entries(result ?? {}).filter(
@@ -462,7 +475,7 @@ export function AssessmentGradeResult({
           )}
 
           <Link
-            href={learningHref}
+            href={learningPathHref}
             className="mt-6 inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#7154b7] px-6 py-3.5 text-base font-black text-white shadow-[0_7px_0_#52388d] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none"
           >
             {copy.startLearning}

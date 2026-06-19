@@ -26,6 +26,7 @@ export default async function LearnPage({
     language?: string | string[];
     unit?: string | string[];
     module?: string | string[];
+    level?: string | string[];
     path?: string | string[];
   }>;
 }) {
@@ -33,15 +34,18 @@ export default async function LearnPage({
   const language = getLanguage(query.language);
   const unitId = getQueryValue(query.unit);
   const moduleId = getQueryValue(query.module);
+  const level = getQueryValue(query.level) ?? 'A1';
   const pathId = getQueryValue(query.path);
   const catalog = language ? await getSyllabus({ language }) : null;
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
-  const learningPath = selectedModule ? await generateLearningPath(selectedModule) : null;
+  const learningPath = selectedModule
+    ? await generateLearningPath(selectedModule, { level }).catch(() => null)
+    : null;
   const selectedPath = learningPath?.items.find((item) => item.id === pathId);
   const pathHref =
     catalog && unit && selectedModule
-      ? `/learning-path?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
+      ? `/learning-path?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}&level=${encodeURIComponent(level)}`
       : '/learning-path';
 
   return (
@@ -98,9 +102,8 @@ export default async function LearnPage({
                   {selectedPath.objective}
                 </p>
                 <div className="mt-5 rounded-2xl bg-[#f4ead6] p-4">
-                  <div className="flex justify-between gap-3 text-xs font-black">
+                  <div className="text-xs font-black">
                     <span>Level {learningPath?.level ?? 'B1'}</span>
-                    <span className="text-[#2f6a43]">{selectedPath.duration}</span>
                   </div>
                 </div>
                 <div className="mt-5 rounded-2xl border border-[#d7e4d7] bg-[#eef5ec] p-4">
