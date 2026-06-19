@@ -1,10 +1,14 @@
 import { cookies } from 'next/headers';
 import type { SyllabusModule } from '@/features/syllabus/types/syllabus.types';
 import type {
+  GenerateLearningPathApiData,
   GenerateLearningPathApiResponse,
   GenerateLearningPathOptions,
   LearningPath,
   LearningPathItem,
+  StartLearningChatData,
+  StartLearningChatParams,
+  StartLearningChatResponse,
 } from '../types/learning.types';
 
 const focusCycle = ['Percakapan', 'Kosakata', 'Tata bahasa', 'Praktik'];
@@ -48,6 +52,7 @@ function createItem(topic: string, index: number, level: string): LearningPathIt
     title: topic,
     description:
       descriptions[focus] ?? 'Gabungkan seluruh kemampuan melalui simulasi percakapan nyata.',
+    instruction: `Mampu membahas ${topic.toLowerCase()} dengan kalimat level ${level} yang jelas.`,
     objective: `Mampu membahas ${topic.toLowerCase()} dengan kalimat level ${level} yang jelas.`,
     focus,
   };
@@ -88,6 +93,7 @@ function normalizeApiLearningPath(
         id: `path-${order}`,
         order,
         title,
+        instruction,
         description: instruction || 'Ikuti instruksi belajar dari AI untuk langkah ini.',
         objective: instruction || `Selesaikan ${title.toLowerCase()} dengan runtut.`,
         focus: type,
@@ -137,4 +143,76 @@ export async function generateLearningPath(
 
   const payload = (await response.json()) as GenerateLearningPathApiResponse;
   return normalizeApiLearningPath(payload, module);
+}
+
+function serializeLearningPathForApi(learningPath: LearningPath): GenerateLearningPathApiData {
+  return {
+    language: learningPath.language ?? 'english',
+    module_id: learningPath.moduleId ?? '',
+    level: learningPath.level,
+    topic_scope: learningPath.topicScope ?? learningPath.summary,
+    steps: learningPath.items.map((item) => ({
+      order: item.order,
+      title: item.title,
+      instruction: item.instruction ?? item.objective ?? item.description,
+      type: item.type ?? item.focus,
+    })),
+    total_steps: learningPath.totalSteps ?? learningPath.items.length,
+  };
+}
+
+function createFallbackStartChat({
+  currentStep,
+  learningPath,
+}: StartLearningChatParams): StartLearningChatData {
+  const step = learningPath.items.find((item) => item.order === currentStep);
+  const topic = step?.title ?? 'this topic';
+  const isArabic = learningPath.language === 'arabic';
+
+  return {
+    type: 'chat',
+    reply: isArabic
+      ? `السلام عليكم! سنركز اليوم على “${topic}”. سأساعدك على البقاء ضمن هذا الموضوع وتحسين كل إجابة. للبدء، ماذا تعرف عن هذا الموضوع؟`
+      : `Assalamu'alaikum! Today we will focus on “${topic}”. I will help you stay on this topic and improve each answer. To begin, what do you already know about ${topic.toLowerCase()}?`,
+    question_number: 1,
+  };
+}
+
+export async function startLearningChat(
+  params: StartLearningChatParams,
+): Promise<StartLearningChatData> {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+  if (!apiUrl) {
+    return createFallbackStartChat(params);
+  }
+
+  const authHeaders = await getAuthHeaders();
+  const response = await fetch(createApiUrl('learning/start-chat', apiUrl), {
+    method: 'POST',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(authHeaders ?? {}),
+    },
+    body: JSON.stringify({
+      module_id: params.moduleId,
+      level: params.level,
+      current_step: params.currentStep,
+      learning_path: serializeLearningPathForApi(params.learningPath),
+    }),
+  });
+
+  if (!response.ok) {
+    const error = (await response.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(error?.message ?? 'Gagal membuka sesi belajar');
+  }
+
+  const payload = (await response.json()) as StartLearningChatResponse;
+
+  if (!payload.success || !payload.data?.reply) {
+    throw new Error(payload.message ?? 'Gagal membuka sesi belajar');
+  }
+
+  return payload.data;
 }

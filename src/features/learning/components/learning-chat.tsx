@@ -1,8 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 interface LearningChatProps {
+  initialParagraph?: string | undefined;
+  initialReply?: string | undefined;
+  language: SyllabusLanguage;
   moduleTitle: string;
   objective: string;
   topic: string;
@@ -28,18 +32,91 @@ function SendIcon() {
   );
 }
 
-export function LearningChat({ moduleTitle, objective, topic }: LearningChatProps) {
+const learningChatCopy = {
+  english: {
+    partnerName: 'Kaifa Learning Partner',
+    focusKept: 'Focus maintained',
+    topicNotice: (topic: string) =>
+      `AI will give feedback and guide the conversation back to “${topic}”.`,
+    answerLabel: 'Write an answer',
+    placeholder: 'Write your answer or question...',
+    sendLabel: 'Send answer',
+    targetLabel: 'Session target',
+    initialReply: (topic: string) =>
+      `Assalamu'alaikum! Today we will focus on “${topic}”. I will help you stay on this topic and improve each answer. To begin, what do you already know about ${topic.toLowerCase()}?`,
+    followUps: (topic: string) => [
+      `Good start. For “${topic}”, try adding one specific example. Can you explain it in two or three sentences?`,
+      `Your idea is clear. A more natural phrase could be “In my experience...”. Now, how does that phrase connect to ${topic.toLowerCase()}?`,
+      `Nice progress. Let's stay with “${topic}”. What question would you ask another person about this topic?`,
+      `Well done. Please summarize your main idea about ${topic.toLowerCase()} using one clear B1-level sentence.`,
+    ],
+    fallbackReply: (topic: string) =>
+      `Let's continue practicing “${topic}” with one clear example.`,
+  },
+  arabic: {
+    partnerName: 'شريك التعلم كايفا',
+    focusKept: 'التركيز محفوظ',
+    topicNotice: (topic: string) =>
+      `سيقدم الذكاء الاصطناعي ملاحظات ويعيد المحادثة إلى موضوع “${topic}”.`,
+    answerLabel: 'اكتب إجابتك',
+    placeholder: 'اكتب إجابتك أو سؤالك...',
+    sendLabel: 'إرسال الإجابة',
+    targetLabel: 'هدف الجلسة',
+    initialReply: (topic: string) =>
+      `السلام عليكم! سنركز اليوم على “${topic}”. سأساعدك على البقاء ضمن هذا الموضوع وتحسين كل إجابة. للبدء، ماذا تعرف عن هذا الموضوع؟`,
+    followUps: (topic: string) => [
+      `بداية جيدة. في موضوع “${topic}”، حاول إضافة مثال محدد. هل يمكنك شرحه في جملتين أو ثلاث؟`,
+      `فكرتك واضحة. الآن كيف ترتبط إجابتك بموضوع “${topic}”؟`,
+      `تقدم جميل. لنبق مع “${topic}”. ما السؤال الذي يمكن أن تسأله لشخص آخر عن هذا الموضوع؟`,
+      `أحسنت. لخّص فكرتك الرئيسية عن “${topic}” بجملة واحدة واضحة.`,
+    ],
+    fallbackReply: (topic: string) => `لنواصل التدريب على “${topic}” بمثال واضح واحد.`,
+  },
+} satisfies Record<
+  SyllabusLanguage,
+  {
+    partnerName: string;
+    focusKept: string;
+    topicNotice: (topic: string) => string;
+    answerLabel: string;
+    placeholder: string;
+    sendLabel: string;
+    targetLabel: string;
+    initialReply: (topic: string) => string;
+    followUps: (topic: string) => string[];
+    fallbackReply: (topic: string) => string;
+  }
+>;
+
+export function LearningChat({
+  initialParagraph,
+  initialReply,
+  language,
+  moduleTitle,
+  objective,
+  topic,
+}: LearningChatProps) {
+  const copy = learningChatCopy[language];
   const [messages, setMessages] = useState<ChatMessage[]>([
+    ...(initialParagraph
+      ? [
+          {
+            id: 1,
+            role: 'ai' as const,
+            text: initialParagraph,
+          },
+        ]
+      : []),
     {
-      id: 1,
+      id: initialParagraph ? 2 : 1,
       role: 'ai',
-      text: `Assalamu'alaikum! Today we will focus on “${topic}”. I will help you stay on this topic and improve each answer. To begin, what do you already know about ${topic.toLowerCase()}?`,
+      text: initialReply ?? copy.initialReply(topic),
     },
   ]);
   const [answer, setAnswer] = useState('');
   const [isThinking, setIsThinking] = useState(false);
   const [turnCount, setTurnCount] = useState(0);
-  const messageIdRef = useRef(2);
+  const messageIdRef = useRef(initialParagraph ? 3 : 2);
   const messageListRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -63,15 +140,8 @@ export function LearningChat({ moduleTitle, objective, topic }: LearningChatProp
     setIsThinking(true);
 
     window.setTimeout(() => {
-      const followUps = [
-        `Good start. For “${topic}”, try adding one specific example. Can you explain it in two or three sentences?`,
-        `Your idea is clear. A more natural phrase could be “In my experience...”. Now, how does that phrase connect to ${topic.toLowerCase()}?`,
-        `Nice progress. Let's stay with “${topic}”. What question would you ask another person about this topic?`,
-        `Well done. Please summarize your main idea about ${topic.toLowerCase()} using one clear B1-level sentence.`,
-      ];
-      const reply =
-        followUps[(nextTurn - 1) % followUps.length] ??
-        `Let's continue practicing “${topic}” with one clear example.`;
+      const followUps = copy.followUps(topic);
+      const reply = followUps[(nextTurn - 1) % followUps.length] ?? copy.fallbackReply(topic);
 
       setMessages((current) => [
         ...current,
@@ -91,12 +161,12 @@ export function LearningChat({ moduleTitle, objective, topic }: LearningChatProp
               <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-[#fff9e9] bg-[#f2b84b]" />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-black">Kaifa Learning Partner</p>
+              <p className="truncate text-sm font-black">{copy.partnerName}</p>
               <p className="truncate text-xs text-[#75644f]">{moduleTitle}</p>
             </div>
           </div>
           <span className="shrink-0 rounded-xl bg-[#e8f1e8] px-3 py-1.5 text-[10px] font-black text-[#2f6a43]">
-            Fokus terjaga
+            {copy.focusKept}
           </span>
         </div>
       </header>
@@ -107,7 +177,7 @@ export function LearningChat({ moduleTitle, objective, topic }: LearningChatProp
         aria-live="polite"
       >
         <div className="mx-auto max-w-lg rounded-2xl bg-[#f4ead6] px-4 py-2.5 text-center text-[10px] leading-4 font-bold text-[#75644f] sm:text-[11px]">
-          AI akan memberi feedback dan mengarahkan percakapan kembali ke topik “{topic}”.
+          {copy.topicNotice(topic)}
         </div>
 
         {messages.map((message) => (
@@ -159,7 +229,7 @@ export function LearningChat({ moduleTitle, objective, topic }: LearningChatProp
           }}
         >
           <label htmlFor="learning-answer" className="sr-only">
-            Tulis jawaban
+            {copy.answerLabel}
           </label>
           <textarea
             id="learning-answer"
@@ -172,19 +242,21 @@ export function LearningChat({ moduleTitle, objective, topic }: LearningChatProp
               }
             }}
             rows={1}
-            placeholder="Tulis jawaban atau pertanyaanmu..."
+            placeholder={copy.placeholder}
             className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-[#d9c4a0] bg-[#fffdf7] px-4 py-3 text-base text-[#2f2518] placeholder:text-[#9d8c73] focus:border-[#7154b7] focus:ring-4 focus:ring-[#7154b7]/15 focus:outline-none sm:text-sm"
           />
           <button
             type="submit"
             disabled={!answer.trim() || isThinking}
             className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#7154b7] text-white shadow-[0_5px_0_#52388d] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/30 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
-            aria-label="Kirim jawaban"
+            aria-label={copy.sendLabel}
           >
             <SendIcon />
           </button>
         </form>
-        <p className="mt-2 hidden text-[10px] text-[#8b765a] sm:block">Target sesi: {objective}</p>
+        <p className="mt-2 hidden text-[10px] text-[#8b765a] sm:block">
+          {copy.targetLabel}: {objective}
+        </p>
       </footer>
     </section>
   );
