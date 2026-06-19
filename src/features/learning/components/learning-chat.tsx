@@ -14,12 +14,6 @@ interface ChatMessage {
   text: string;
 }
 
-const suggestedPrompts = [
-  'Can you give me an example?',
-  'Let me try to answer.',
-  'Please correct me.',
-];
-
 function SendIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-5" fill="none" aria-hidden="true">
@@ -157,18 +151,6 @@ export function LearningChat({ moduleTitle, objective, topic }: LearningChatProp
       </div>
 
       <footer className="shrink-0 border-t border-[#ead8b7] bg-white/70 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
-        <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-          {suggestedPrompts.map((prompt) => (
-            <button
-              key={prompt}
-              type="button"
-              onClick={() => sendAnswer(prompt)}
-              className="shrink-0 rounded-full border border-[#d9c4a0] bg-[#fff9e9] px-3 py-2 text-[10px] font-bold text-[#75644f] transition hover:border-[#7154b7] hover:text-[#65499d]"
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
         <form
           className="flex min-w-0 gap-2"
           onSubmit={(event) => {

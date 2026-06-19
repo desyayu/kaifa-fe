@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 export const metadata: Metadata = {
   title: 'Pilih Modul - Kaifa',
@@ -12,25 +13,99 @@ function getQueryValue(value: string | string[] | undefined) {
   return typeof value === 'string' ? value : undefined;
 }
 
+function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
+  const language = getQueryValue(value);
+  return language === 'english' || language === 'arabic' ? language : undefined;
+}
+
+const modulesCopy: Record<
+  SyllabusLanguage,
+  {
+    backToUnits: string;
+    logout: string;
+    loggingOut: string;
+    step: string;
+    title: string;
+    description: (unitTitle?: string) => string;
+    stats: {
+      grade: string;
+      module: string;
+    };
+    notFoundTitle: string;
+    notFoundDescription: string;
+    notFoundAction: string;
+    gradeLabel: string;
+    moduleLabel: (index: number) => string;
+    topicCount: (count: number) => string;
+    topicFallback: string;
+    assessmentAction: string;
+  }
+> = {
+  english: {
+    backToUnits: 'Select unit',
+    logout: 'Log out',
+    loggingOut: 'Logging out...',
+    step: 'Step 2 of 2',
+    title: 'Select your learning module',
+    description: (unitTitle) =>
+      unitTitle
+        ? `Select material from “${unitTitle}”.`
+        : 'Select a unit first to see the available modules.',
+    stats: {
+      grade: 'Grade',
+      module: 'Module',
+    },
+    notFoundTitle: 'Unit not found',
+    notFoundDescription: 'Go back to the unit page and select one of the available units.',
+    notFoundAction: 'Back to unit selection',
+    gradeLabel: 'Grade',
+    moduleLabel: (index) => `Module ${index}`,
+    topicCount: (count) => `${count} ${count === 1 ? 'topic' : 'topics'}`,
+    topicFallback: 'Topic details will be available when the module starts.',
+    assessmentAction: 'Start assessment',
+  },
+  arabic: {
+    backToUnits: 'اختر الوحدة',
+    logout: 'خروج',
+    loggingOut: 'جار الخروج...',
+    step: 'الخطوة 2 من 2',
+    title: 'اختر وحدة التعلم الفرعية',
+    description: (unitTitle) =>
+      unitTitle
+        ? `اختر المادة من وحدة “${unitTitle}”.`
+        : 'اختر وحدة أولاً لرؤية الوحدات الفرعية المتاحة.',
+    stats: {
+      grade: 'الصف الدراسي',
+      module: 'الوحدة الفرعية',
+    },
+    notFoundTitle: 'الوحدة غير موجودة',
+    notFoundDescription: 'ارجع إلى صفحة الوحدات واختر إحدى الوحدات المتاحة.',
+    notFoundAction: 'العودة لاختيار الوحدة',
+    gradeLabel: 'الصف الدراسي',
+    moduleLabel: (index) => `الوحدة الفرعية ${index}`,
+    topicCount: (count) => `${count} ${count === 1 ? 'موضوع' : 'موضوعات'}`,
+    topicFallback: 'ستتوفر تفاصيل الموضوع عند بدء الوحدة الفرعية.',
+    assessmentAction: 'ابدأ التقييم',
+  },
+};
+
 export default async function ModulesPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    grade?: string | string[];
-    subject?: string | string[];
+    language?: string | string[];
     unit?: string | string[];
     module?: string | string[];
   }>;
 }) {
   const query = await searchParams;
-  const gradeValue = getQueryValue(query.grade);
-  const subject = getQueryValue(query.subject);
+  const language = getLanguage(query.language);
+  const copy = modulesCopy[language ?? 'english'];
   const unitId = getQueryValue(query.unit);
   const selectedModule = getQueryValue(query.module);
-  const grade = gradeValue === '9' || gradeValue === '12' ? Number(gradeValue) : null;
-  const catalog = grade && subject ? await getSyllabus({ grade, subject }) : null;
+  const catalog = language ? await getSyllabus({ language }) : null;
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
-  const syllabiHref = grade && subject ? `/syllabi?grade=${grade}&subject=${subject}` : '/syllabi';
+  const syllabiHref = language ? `/syllabi?language=${language}` : '/syllabi';
 
   return (
     <main className="relative min-h-dvh overflow-x-hidden bg-[#f4dfbd] px-3 py-4 text-[#2f2518] sm:px-6 sm:py-8">
@@ -45,9 +120,9 @@ export default async function ModulesPage({
             className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-[#fff6df] px-4 py-2.5 text-sm font-black text-[#49321d] shadow-[0_5px_0_#d3aa70] ring-1 ring-[#e8c890] transition hover:-translate-y-0.5 hover:bg-white focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none"
           >
             <span aria-hidden="true">←</span>
-            Pilih unit
+            {copy.backToUnits}
           </Link>
-          <LogoutButton />
+          <LogoutButton label={copy.logout} loadingLabel={copy.loggingOut} />
         </header>
 
         <section className="overflow-hidden rounded-3xl border border-white/60 bg-[#fff9e9] shadow-[0_24px_70px_rgba(91,58,24,0.24)] sm:rounded-[2rem]">
@@ -56,28 +131,26 @@ export default async function ModulesPage({
             <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <span className="inline-flex rounded-full bg-white/15 px-4 py-2 text-xs font-bold ring-1 ring-white/25 sm:text-sm">
-                  Langkah 2 dari 2
+                  {copy.step}
                 </span>
                 <h1 className="mt-4 max-w-2xl text-3xl leading-tight font-black tracking-tight sm:text-5xl">
-                  Pilih modul belajarmu
+                  {copy.title}
                 </h1>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80 sm:text-base">
-                  {unit
-                    ? `Pilih materi dari unit “${unit.unit_title}”.`
-                    : 'Pilih unit terlebih dahulu untuk melihat modul yang tersedia.'}
+                  {copy.description(unit?.unit_title)}
                 </p>
               </div>
               {catalog && unit && (
                 <div className="flex gap-2">
                   <span className="rounded-2xl bg-white/12 px-4 py-3 text-center ring-1 ring-white/20">
                     <span className="block text-[10px] font-bold tracking-wider text-white/65 uppercase">
-                      Kelas
+                      {copy.stats.grade}
                     </span>
                     <span className="mt-1 block text-lg font-black">{catalog.grade}</span>
                   </span>
                   <span className="rounded-2xl bg-white/12 px-4 py-3 text-center ring-1 ring-white/20">
                     <span className="block text-[10px] font-bold tracking-wider text-white/65 uppercase">
-                      Modul
+                      {copy.stats.module}
                     </span>
                     <span className="mt-1 block text-lg font-black">{unit.items.length}</span>
                   </span>
@@ -92,22 +165,20 @@ export default async function ModulesPage({
                 <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-[#f2b84b] text-2xl font-black text-[#49321d] shadow-[0_6px_0_#c88a27]">
                   !
                 </div>
-                <h2 className="mt-6 text-2xl font-black">Unit tidak ditemukan</h2>
-                <p className="mt-2 text-sm leading-6 text-[#75644f]">
-                  Kembali ke halaman unit dan pilih satu unit yang tersedia.
-                </p>
+                <h2 className="mt-6 text-2xl font-black">{copy.notFoundTitle}</h2>
+                <p className="mt-2 text-sm leading-6 text-[#75644f]">{copy.notFoundDescription}</p>
                 <Link
                   href={syllabiHref}
                   className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#7154b7] px-6 py-3 text-sm font-black text-white shadow-[0_6px_0_#52388d] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none"
                 >
-                  Kembali pilih unit
+                  {copy.notFoundAction}
                 </Link>
               </div>
             ) : (
               <>
                 <div className="mb-6">
                   <p className="text-xs font-black tracking-[0.16em] text-[#2f6a43] uppercase">
-                    {catalog.curriculum} · Kelas {catalog.grade}
+                    {catalog.curriculum} · {copy.gradeLabel} {catalog.grade}
                   </p>
                   <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
                     {unit.unit_title}
@@ -117,7 +188,7 @@ export default async function ModulesPage({
                 <div className="grid gap-4 md:grid-cols-2">
                   {unit.items.map((module, index) => {
                     const isSelected = module.item_id === selectedModule;
-                    const moduleHref = `/assessment?grade=${catalog.grade}&subject=${catalog.subject}&unit=${unit.unit_id}&module=${module.item_id}`;
+                    const moduleHref = `/assessment?language=${catalog.language}&unit=${unit.unit_id}&module=${module.item_id}`;
 
                     return (
                       <article
@@ -133,12 +204,12 @@ export default async function ModulesPage({
                             {index + 1}
                           </span>
                           <span className="rounded-xl bg-[#f4ead6] px-2.5 py-1.5 text-xs font-black text-[#49321d]">
-                            {module.topics?.length ?? 0} topik
+                            {copy.topicCount(module.topics?.length ?? 0)}
                           </span>
                         </div>
 
                         <p className="mt-5 text-xs font-black tracking-wider text-[#8b765a] uppercase">
-                          Modul {index + 1}
+                          {copy.moduleLabel(index + 1)}
                         </p>
                         <h3 className="mt-1 text-xl font-black">{module.module_title}</h3>
 
@@ -155,7 +226,7 @@ export default async function ModulesPage({
                           </div>
                         ) : (
                           <p className="mt-4 flex-1 text-xs leading-5 text-[#75644f]">
-                            Detail topik akan tersedia saat modul dimulai.
+                            {copy.topicFallback}
                           </p>
                         )}
 
@@ -166,7 +237,7 @@ export default async function ModulesPage({
                             isSelected ? 'bg-[#2f6a43]' : 'bg-[#7154b7]'
                           }`}
                         >
-                          Mulai assessment
+                          {copy.assessmentAction}
                         </Link>
                       </article>
                     );

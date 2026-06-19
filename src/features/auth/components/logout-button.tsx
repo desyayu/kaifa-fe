@@ -3,7 +3,12 @@
 import { useState } from 'react';
 import { useAuth } from '../hooks/use-auth';
 
-export function LogoutButton() {
+interface LogoutButtonProps {
+  label?: string;
+  loadingLabel?: string;
+}
+
+export function LogoutButton({ label = 'Keluar', loadingLabel = 'Keluar...' }: LogoutButtonProps) {
   const { logout } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -33,7 +38,7 @@ export function LogoutButton() {
           strokeLinejoin="round"
         />
       </svg>
-      {isLoggingOut ? 'Keluar...' : 'Keluar'}
+      {isLoggingOut ? loadingLabel : label}
     </button>
   );
 }

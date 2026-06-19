@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { LearningChat } from '@/features/learning/components/learning-chat';
 import { generateLearningPath } from '@/features/learning/services/learning-path.service';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 export const metadata: Metadata = {
   title: 'Belajar bersama AI - Kaifa',
@@ -13,32 +14,34 @@ function getQueryValue(value: string | string[] | undefined) {
   return typeof value === 'string' ? value : undefined;
 }
 
+function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
+  const language = getQueryValue(value);
+  return language === 'english' || language === 'arabic' ? language : undefined;
+}
+
 export default async function LearnPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    grade?: string | string[];
-    subject?: string | string[];
+    language?: string | string[];
     unit?: string | string[];
     module?: string | string[];
     path?: string | string[];
   }>;
 }) {
   const query = await searchParams;
-  const gradeValue = getQueryValue(query.grade);
-  const subject = getQueryValue(query.subject);
+  const language = getLanguage(query.language);
   const unitId = getQueryValue(query.unit);
   const moduleId = getQueryValue(query.module);
   const pathId = getQueryValue(query.path);
-  const grade = gradeValue === '9' || gradeValue === '12' ? Number(gradeValue) : null;
-  const catalog = grade && subject ? await getSyllabus({ grade, subject }) : null;
+  const catalog = language ? await getSyllabus({ language }) : null;
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
   const learningPath = selectedModule ? await generateLearningPath(selectedModule) : null;
   const selectedPath = learningPath?.items.find((item) => item.id === pathId);
   const pathHref =
     catalog && unit && selectedModule
-      ? `/learning-path?grade=${catalog.grade}&subject=${encodeURIComponent(catalog.subject)}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
+      ? `/learning-path?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
       : '/learning-path';
 
   return (

@@ -23,16 +23,16 @@ describe('loginSchema', () => {
   });
 
   describe('password validation', () => {
-    it('rejects password shorter than 8 characters', () => {
-      const result = loginSchema.safeParse({ ...valid, password: 'short' });
+    it('rejects missing password', () => {
+      const result = loginSchema.safeParse({ ...valid, password: '' });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0]?.message).toBe('Password minimal 8 karakter');
+        expect(result.error.issues[0]?.message).toBe('Password wajib diisi');
       }
     });
 
-    it('accepts password with exactly 8 characters', () => {
-      expect(loginSchema.safeParse({ ...valid, password: '12345678' }).success).toBe(true);
+    it('accepts short password values', () => {
+      expect(loginSchema.safeParse({ ...valid, password: '123' }).success).toBe(true);
     });
   });
 });
