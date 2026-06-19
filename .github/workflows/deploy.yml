@@ -34,7 +34,7 @@ jobs:
             ghcr.io/dev-keuber/kaifa-fe:latest
             ghcr.io/dev-keuber/kaifa-fe:${{ github.sha }}
           build-args: |
-            NEXT_PUBLIC_API_URL=https://api.kaifanesia.com
+            NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
