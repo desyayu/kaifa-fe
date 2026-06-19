@@ -62,8 +62,6 @@ jobs:
             docker pull ghcr.io/dev-keuber/kaifa-fe:latest
 
             cd /opt/kaifa/kaifa-fe
-            git pull origin main
-
             docker compose up -d --remove-orphans
             docker compose ps
             echo "Deploy complete: $(date)"
