@@ -230,7 +230,7 @@ export default async function ModulesPage({
                           </p>
                         )}
 
-                        <Link
+                        <a
                           href={moduleHref}
                           aria-current={isSelected ? 'true' : undefined}
                           className={`mt-6 inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl px-5 py-3 text-sm font-black text-white shadow-[0_5px_0_rgba(73,50,29,0.22)] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none ${
@@ -238,7 +238,7 @@ export default async function ModulesPage({
                           }`}
                         >
                           {copy.assessmentAction}
-                        </Link>
+                        </a>
                       </article>
                     );
                   })}

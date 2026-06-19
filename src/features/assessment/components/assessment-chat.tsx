@@ -40,9 +40,16 @@ interface ChatMessage {
 }
 
 const latestAssessmentResultStorageKey = 'kaifa:assessment-result:latest';
+const preferredAudioMimeTypes = ['audio/webm;codecs=opus', 'audio/webm'];
+const maxRecordingDurationMs = 12_000;
+const speechToTextTimeoutMs = 20_000;
 
 function createAssessmentResultStorageKey(moduleId: string) {
   return `kaifa:assessment-result:${moduleId}`;
+}
+
+function getSupportedAudioMimeType() {
+  return preferredAudioMimeTypes.find((mimeType) => MediaRecorder.isTypeSupported(mimeType));
 }
 
 const assessmentQuestions = {
@@ -79,6 +86,7 @@ const assessmentChatCopy = {
     speechRecognitionUnsupported:
       'Speech to text is not supported in this browser. You can still type your answer.',
     transcribing: 'Processing your voice...',
+    speechTimeout: 'Voice processing took too long. Please try again.',
     microphonePermission: 'Allow microphone access to use this feature.',
     voiceNotCaptured: 'Your voice was not captured. Please try again.',
     sendError: 'Your answer could not be sent. Please try again.',
@@ -86,7 +94,7 @@ const assessmentChatCopy = {
     playAiResponse: 'Play AI response',
     playing: 'Playing...',
     listen: 'Listen',
-    listening: 'Listening... please speak',
+    listening: 'Listening... tap the microphone again when done',
     answerLabel: 'Write answer',
     preparingResult: 'Preparing assessment result...',
     answerPlaceholder: 'Write your answer...',
@@ -112,6 +120,7 @@ const assessmentChatCopy = {
     speechRecognitionUnsupported:
       'تحويل الكلام إلى نص غير مدعوم في هذا المتصفح. يمكنك كتابة إجابتك.',
     transcribing: 'جارٍ معالجة صوتك...',
+    speechTimeout: 'استغرقت معالجة الصوت وقتاً طويلاً. حاول مرة أخرى.',
     microphonePermission: 'اسمح بالوصول إلى الميكروفون لاستخدام هذه الميزة.',
     voiceNotCaptured: 'لم يتم التقاط صوتك. حاول مرة أخرى.',
     sendError: 'تعذر إرسال إجابتك. حاول مرة أخرى.',
@@ -119,7 +128,7 @@ const assessmentChatCopy = {
     playAiResponse: 'تشغيل رد الذكاء الاصطناعي',
     playing: 'جارٍ التشغيل...',
     listen: 'استمع',
-    listening: 'جارٍ الاستماع... تفضل بالكلام',
+    listening: 'جارٍ الاستماع... اضغط الميكروفون مرة أخرى عند الانتهاء',
     answerLabel: 'اكتب الإجابة',
     preparingResult: 'جارٍ إعداد نتيجة التقييم...',
     answerPlaceholder: 'اكتب إجابتك...',
@@ -145,6 +154,7 @@ const assessmentChatCopy = {
     audioPlayError: string;
     speechRecognitionUnsupported: string;
     transcribing: string;
+    speechTimeout: string;
     microphonePermission: string;
     voiceNotCaptured: string;
     sendError: string;
@@ -231,6 +241,9 @@ export function AssessmentChat({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const isUnmountingRef = useRef(false);
+  const recordingTimeoutRef = useRef<number | null>(null);
+  const isStoppingRecordingRef = useRef(false);
+  const recordingMimeTypeRef = useRef('audio/webm');
   const messageIdRef = useRef(2);
   const messageListRef = useRef<HTMLDivElement | null>(null);
 
@@ -247,6 +260,9 @@ export function AssessmentChat({
       if (mediaRecorderRef.current?.state === 'recording') {
         mediaRecorderRef.current.onstop = null;
         mediaRecorderRef.current.stop();
+      }
+      if (recordingTimeoutRef.current) {
+        window.clearTimeout(recordingTimeoutRef.current);
       }
       mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
       audioRef.current?.pause();
@@ -322,12 +338,80 @@ export function AssessmentChat({
     mediaStreamRef.current = null;
   }
 
+  function clearRecordingTimeout() {
+    if (!recordingTimeoutRef.current) return;
+
+    window.clearTimeout(recordingTimeoutRef.current);
+    recordingTimeoutRef.current = null;
+  }
+
+  function stopActiveRecording() {
+    if (isStoppingRecordingRef.current) return;
+
+    isStoppingRecordingRef.current = true;
+    setIsListening(false);
+    setIsTranscribing(true);
+    setSpeechNotice('');
+    clearRecordingTimeout();
+
+    try {
+      if (mediaRecorderRef.current?.state === 'recording') {
+        mediaRecorderRef.current.requestData();
+        mediaRecorderRef.current.stop();
+      }
+    } catch {
+      isStoppingRecordingRef.current = false;
+      setIsTranscribing(false);
+      setSpeechNotice(copy.voiceNotCaptured);
+      stopRecordingStream();
+      return;
+    }
+
+    window.setTimeout(() => {
+      if (isUnmountingRef.current) return;
+
+      const audioBlob = new Blob(audioChunksRef.current, { type: recordingMimeTypeRef.current });
+      audioChunksRef.current = [];
+      mediaRecorderRef.current = null;
+      isStoppingRecordingRef.current = false;
+      setIsListening(false);
+      stopRecordingStream();
+
+      transcribeAudio(audioBlob)
+        .then((transcript) => {
+          setAnswer(transcript);
+          setIsTranscribing(false);
+          sendAnswer(transcript);
+        })
+        .catch((error) => {
+          setIsTranscribing(false);
+          setSpeechNotice(error instanceof Error ? error.message : copy.voiceNotCaptured);
+        });
+    }, 0);
+  }
+
   async function transcribeAudio(audioBlob: Blob) {
-    const response = await fetch('/api/assessment/speech/stt', {
-      method: 'POST',
-      headers: { 'Content-Type': 'audio/webm' },
-      body: audioBlob,
-    });
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), speechToTextTimeoutMs);
+
+    let response: Response;
+
+    try {
+      response = await fetch('/api/assessment/speech/stt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'audio/webm' },
+        body: audioBlob,
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error(copy.speechTimeout);
+      }
+
+      throw error;
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
 
     const payload = (await response.json().catch(() => null)) as SpeechToTextResponse | null;
 
@@ -339,8 +423,8 @@ export function AssessmentChat({
   }
 
   async function toggleListening() {
-    if (isListening) {
-      mediaRecorderRef.current?.stop();
+    if (mediaRecorderRef.current || isListening) {
+      stopActiveRecording();
       return;
     }
 
@@ -352,21 +436,28 @@ export function AssessmentChat({
     }
 
     try {
+      const mimeType = getSupportedAudioMimeType();
+
+      if (!mimeType) {
+        setSpeechNotice(copy.speechRecognitionUnsupported);
+        return;
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : undefined;
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
-        : new MediaRecorder(stream);
+      const recorder = new MediaRecorder(stream, { mimeType });
 
       audioChunksRef.current = [];
       mediaStreamRef.current = stream;
       mediaRecorderRef.current = recorder;
+      recordingMimeTypeRef.current = mimeType;
 
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) audioChunksRef.current.push(event.data);
       };
 
       recorder.onerror = () => {
+        clearRecordingTimeout();
+        isStoppingRecordingRef.current = false;
         setSpeechNotice(copy.voiceNotCaptured);
         setIsListening(false);
         setIsTranscribing(false);
@@ -374,37 +465,21 @@ export function AssessmentChat({
       };
 
       recorder.onstop = () => {
-        if (isUnmountingRef.current) return;
-
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        audioChunksRef.current = [];
-        mediaRecorderRef.current = null;
-        setIsListening(false);
         stopRecordingStream();
-
-        if (!audioBlob.size) {
-          setSpeechNotice(copy.voiceNotCaptured);
-          return;
-        }
-
-        setIsTranscribing(true);
-        transcribeAudio(audioBlob)
-          .then((transcript) => {
-            setAnswer(transcript);
-            setIsTranscribing(false);
-            sendAnswer(transcript);
-          })
-          .catch((error) => {
-            setIsTranscribing(false);
-            setSpeechNotice(error instanceof Error ? error.message : copy.voiceNotCaptured);
-          });
       };
 
       setSpeechNotice('');
       setIsListening(true);
-      recorder.start();
+      isStoppingRecordingRef.current = false;
+      recorder.start(250);
+      recordingTimeoutRef.current = window.setTimeout(() => {
+        stopActiveRecording();
+      }, maxRecordingDurationMs);
     } catch (error) {
       setIsListening(false);
+      setIsTranscribing(false);
+      isStoppingRecordingRef.current = false;
+      clearRecordingTimeout();
       stopRecordingStream();
       setSpeechNotice(
         error instanceof DOMException ? copy.microphonePermission : copy.voiceNotCaptured,
