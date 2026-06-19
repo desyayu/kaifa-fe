@@ -2,6 +2,7 @@ import type { SyllabusCatalog } from '../types/syllabus.types';
 
 const curriculum = 'Bahasa Inggris CEFR';
 const subject = 'English';
+const language = 'english';
 
 export const englishSyllabi: SyllabusCatalog[] = [
   {
@@ -10,6 +11,7 @@ export const englishSyllabi: SyllabusCatalog[] = [
     level: 'SMP Islam',
     cefr: 'A2-B1',
     subject,
+    language,
     curriculum,
     units: [
       {
@@ -160,6 +162,7 @@ export const englishSyllabi: SyllabusCatalog[] = [
     level: 'SMA Islam',
     cefr: 'B1-B2',
     subject,
+    language,
     curriculum,
     units: [
       {

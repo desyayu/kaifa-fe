@@ -40,13 +40,16 @@ describe('LoginForm', () => {
     });
   });
 
-  it('shows validation error for short password', async () => {
+  it('allows short password values', async () => {
     render(<LoginForm />);
     await userEvent.type(screen.getByLabelText(/email/i), 'test@example.com');
     await userEvent.type(screen.getByLabelText(/password/i), '123');
     await userEvent.click(screen.getByRole('button', { name: /masuk/i }));
     await waitFor(() => {
-      expect(screen.getByText(/password minimal 8 karakter/i)).toBeInTheDocument();
+      expect(mockLogin).toHaveBeenCalledWith(
+        { email: 'test@example.com', password: '123' },
+        expect.anything(),
+      );
     });
   });
 

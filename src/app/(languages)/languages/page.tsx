@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 
@@ -7,7 +6,7 @@ const languages = [
   {
     name: 'English',
     label: 'Learn English',
-    subject: 'English',
+    language: 'english',
     badge: 'EN',
     greeting: 'Hello!',
     description: 'Pelajari percakapan dan kosakata bahasa Inggris.',
@@ -19,7 +18,7 @@ const languages = [
   {
     name: 'Arabic',
     label: 'Belajar Arab',
-    subject: 'Arabic',
+    language: 'arabic',
     badge: 'AR',
     greeting: 'مرحبا',
     description: 'Mulai memahami kosakata dan percakapan bahasa Arab.',
@@ -35,17 +34,7 @@ export const metadata: Metadata = {
   description: 'Pilih pembelajaran English atau Arabic di Kaifa.',
 };
 
-export default async function LanguagesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ grade?: string | string[] }>;
-}) {
-  const query = await searchParams;
-  const cookieStore = await cookies();
-  const queryGrade = typeof query.grade === 'string' ? query.grade : undefined;
-  const cookieGrade = cookieStore.get('selected-grade')?.value;
-  const grade = queryGrade === '9' || queryGrade === '12' ? queryGrade : cookieGrade;
-
+export default function LanguagesPage() {
   return (
     <main className="relative min-h-dvh overflow-x-hidden bg-[#f4dfbd] px-3 py-4 text-[#2f2518] sm:px-6 sm:py-8">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_14%_12%,rgba(255,255,255,0.75),transparent_26%),radial-gradient(circle_at_90%_82%,rgba(82,130,91,0.22),transparent_30%),linear-gradient(145deg,rgba(255,249,226,0.6),rgba(226,183,119,0.28))]" />
@@ -104,18 +93,13 @@ export default async function LanguagesPage({
                 <p className="mt-2 text-sm leading-6 text-[#75644f]">
                   Setiap bahasa punya materi interaktif yang siap menemani proses belajarmu.
                 </p>
-                {grade && (
-                  <span className="mt-3 inline-flex rounded-full bg-[#f4ead6] px-3 py-1.5 text-xs font-black text-[#49321d]">
-                    Kelas {grade}
-                  </span>
-                )}
               </div>
 
               <div className="grid gap-4">
                 {languages.map((language) => (
                   <Link
                     key={language.name}
-                    href={`/syllabi?grade=${grade ?? ''}&subject=${language.subject}`}
+                    href={`/syllabi?language=${language.language}`}
                     className="group rounded-3xl border border-[#ead8b7] bg-white/70 p-3 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-lg focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none"
                   >
                     <div className="flex items-center gap-4">

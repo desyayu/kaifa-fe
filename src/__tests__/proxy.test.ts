@@ -8,13 +8,12 @@ jest.mock('next/server', () => ({
   },
 }));
 
-function makeRequest(pathname: string, authToken?: string, selectedGrade?: string) {
+function makeRequest(pathname: string, authToken?: string) {
   return {
     nextUrl: { pathname },
     cookies: {
       get: (name: string) => {
         if (name === 'auth-token' && authToken) return { value: authToken };
-        if (name === 'selected-grade' && selectedGrade) return { value: selectedGrade };
         return undefined;
       },
     },
@@ -52,23 +51,6 @@ describe('proxy middleware', () => {
     expect(url.search).toBe('');
   });
 
-  it.each(['9', '12'])('keeps selected grade %s when redirecting to languages', (grade) => {
-    proxy(makeRequest('/', 'token123', grade));
-
-    expect(NextResponse.redirect).toHaveBeenCalled();
-    const url = (NextResponse.redirect as jest.Mock).mock.calls[0][0] as URL;
-    expect(url.pathname).toBe('/languages');
-    expect(url.searchParams.get('grade')).toBe(grade);
-  });
-
-  it('ignores invalid selected grade when redirecting to languages', () => {
-    proxy(makeRequest('/', 'token123', 'invalid'));
-
-    expect(NextResponse.redirect).toHaveBeenCalled();
-    const url = (NextResponse.redirect as jest.Mock).mock.calls[0][0] as URL;
-    expect(url.search).toBe('');
-  });
-
   it('redirects unauthenticated user from languages to home', () => {
     proxy(makeRequest('/languages'));
 
@@ -77,9 +59,30 @@ describe('proxy middleware', () => {
     expect(url.pathname).toBe('/');
   });
 
-  it('redirects unauthenticated user from removed dashboard route', () => {
+  it('redirects unauthenticated user from removed dashboard route to home', () => {
     proxy(makeRequest('/dashboard'));
+
     expect(NextResponse.redirect).toHaveBeenCalled();
+    const url = (NextResponse.redirect as jest.Mock).mock.calls[0][0] as URL;
+    expect(url.pathname).toBe('/');
+  });
+
+  it.each(['/dashboard', '/dashboard/settings'])(
+    'redirects authenticated user from removed route %s to languages',
+    (route) => {
+      proxy(makeRequest(route, 'token123'));
+
+      expect(NextResponse.redirect).toHaveBeenCalled();
+      const url = (NextResponse.redirect as jest.Mock).mock.calls[0][0] as URL;
+      expect(url.pathname).toBe('/languages');
+      expect(url.search).toBe('');
+    },
+  );
+
+  it('does not treat a route that starts with the dashboard name as removed', () => {
+    proxy(makeRequest('/dashboard-preview', 'token123'));
+
+    expect(NextResponse.next).toHaveBeenCalled();
   });
 
   it('calls next() when authenticated user accesses languages', () => {
