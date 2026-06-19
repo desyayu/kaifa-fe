@@ -32,15 +32,33 @@ function SendIcon() {
   );
 }
 
+function PlayIcon({ isPlaying }: { isPlaying: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" fill="none" aria-hidden="true">
+      {isPlaying ? (
+        <path d="M9 7v10M15 7v10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+      ) : (
+        <path d="m9 7 8 5-8 5V7Z" fill="currentColor" />
+      )}
+    </svg>
+  );
+}
+
 const learningChatCopy = {
   english: {
+    audioPlayError: 'AI audio could not be played. Please try again.',
     partnerName: 'Kaifa Learning Partner',
     focusKept: 'Focus maintained',
+    listen: 'Listen',
+    playing: 'Playing...',
+    playAiResponse: 'Play AI response',
     topicNotice: (topic: string) =>
       `AI will give feedback and guide the conversation back to “${topic}”.`,
     answerLabel: 'Write an answer',
     placeholder: 'Write your answer or question...',
     sendLabel: 'Send answer',
+    speechUnavailable: 'AI audio is not available yet.',
+    stopAudio: 'Stop audio',
     targetLabel: 'Session target',
     initialReply: (topic: string) =>
       `Assalamu'alaikum! Today we will focus on “${topic}”. I will help you stay on this topic and improve each answer. To begin, what do you already know about ${topic.toLowerCase()}?`,
@@ -54,13 +72,19 @@ const learningChatCopy = {
       `Let's continue practicing “${topic}” with one clear example.`,
   },
   arabic: {
+    audioPlayError: 'تعذر تشغيل صوت الذكاء الاصطناعي. حاول مرة أخرى.',
     partnerName: 'شريك التعلم كايفا',
     focusKept: 'التركيز محفوظ',
+    listen: 'استمع',
+    playing: 'جارٍ التشغيل...',
+    playAiResponse: 'تشغيل رد الذكاء الاصطناعي',
     topicNotice: (topic: string) =>
       `سيقدم الذكاء الاصطناعي ملاحظات ويعيد المحادثة إلى موضوع “${topic}”.`,
     answerLabel: 'اكتب إجابتك',
     placeholder: 'اكتب إجابتك أو سؤالك...',
     sendLabel: 'إرسال الإجابة',
+    speechUnavailable: 'صوت الذكاء الاصطناعي غير متاح حالياً.',
+    stopAudio: 'إيقاف الصوت',
     targetLabel: 'هدف الجلسة',
     initialReply: (topic: string) =>
       `السلام عليكم! سنركز اليوم على “${topic}”. سأساعدك على البقاء ضمن هذا الموضوع وتحسين كل إجابة. للبدء، ماذا تعرف عن هذا الموضوع؟`,
@@ -75,12 +99,18 @@ const learningChatCopy = {
 } satisfies Record<
   SyllabusLanguage,
   {
+    audioPlayError: string;
     partnerName: string;
     focusKept: string;
+    listen: string;
+    playing: string;
+    playAiResponse: string;
     topicNotice: (topic: string) => string;
     answerLabel: string;
     placeholder: string;
     sendLabel: string;
+    speechUnavailable: string;
+    stopAudio: string;
     targetLabel: string;
     initialReply: (topic: string) => string;
     followUps: (topic: string) => string[];
@@ -115,7 +145,11 @@ export function LearningChat({
   ]);
   const [answer, setAnswer] = useState('');
   const [isThinking, setIsThinking] = useState(false);
+  const [playingId, setPlayingId] = useState<number | null>(null);
+  const [speechNotice, setSpeechNotice] = useState('');
   const [turnCount, setTurnCount] = useState(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
   const messageIdRef = useRef(initialParagraph ? 3 : 2);
   const messageListRef = useRef<HTMLDivElement | null>(null);
 
@@ -125,6 +159,65 @@ export function LearningChat({
 
     messageList.scrollTo({ top: messageList.scrollHeight, behavior: 'smooth' });
   }, [messages, isThinking]);
+
+  useEffect(() => {
+    return () => {
+      audioRef.current?.pause();
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+      }
+    };
+  }, []);
+
+  async function playMessage(message: ChatMessage) {
+    if (playingId === message.id) {
+      audioRef.current?.pause();
+      setPlayingId(null);
+      return;
+    }
+
+    audioRef.current?.pause();
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+
+    try {
+      setPlayingId(message.id);
+      setSpeechNotice('');
+      const response = await fetch('/api/learning/speech/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_text: message.text }),
+      });
+
+      if (!response.ok) {
+        const error = (await response.json().catch(() => null)) as { message?: string } | null;
+        throw new Error(error?.message ?? copy.speechUnavailable);
+      }
+
+      const audioBlob = await response.blob();
+      const audioUrl = URL.createObjectURL(audioBlob);
+      const audio = new Audio(audioUrl);
+      audioRef.current = audio;
+      audioUrlRef.current = audioUrl;
+      audio.onended = () => {
+        setPlayingId(null);
+        URL.revokeObjectURL(audioUrl);
+        if (audioUrlRef.current === audioUrl) audioUrlRef.current = null;
+      };
+      audio.onerror = () => {
+        setPlayingId(null);
+        setSpeechNotice(copy.audioPlayError);
+        URL.revokeObjectURL(audioUrl);
+        if (audioUrlRef.current === audioUrl) audioUrlRef.current = null;
+      };
+      await audio.play();
+    } catch (error) {
+      setPlayingId(null);
+      setSpeechNotice(error instanceof Error ? error.message : copy.speechUnavailable);
+    }
+  }
 
   function sendAnswer(text = answer) {
     const trimmedAnswer = text.trim();
@@ -197,7 +290,18 @@ export function LearningChat({
                   : 'rounded-bl-lg border border-[#ead8b7] bg-white text-[#49321d]'
               }`}
             >
-              {message.text}
+              <p>{message.text}</p>
+              {message.role === 'ai' && (
+                <button
+                  type="button"
+                  onClick={() => playMessage(message)}
+                  className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-xl bg-[#f4ead6] px-3 py-1.5 text-[11px] font-black text-[#49321d] transition hover:bg-[#ead8b7] focus-visible:ring-4 focus-visible:ring-[#7154b7]/30 focus-visible:outline-none"
+                  aria-label={playingId === message.id ? copy.stopAudio : copy.playAiResponse}
+                >
+                  <PlayIcon isPlaying={playingId === message.id} />
+                  {playingId === message.id ? copy.playing : copy.listen}
+                </button>
+              )}
             </div>
           </div>
         ))}
@@ -221,6 +325,7 @@ export function LearningChat({
       </div>
 
       <footer className="shrink-0 border-t border-[#ead8b7] bg-white/70 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
+        {speechNotice && <p className="mb-2 text-xs font-bold text-[#9a5b29]">{speechNotice}</p>}
         <form
           className="flex min-w-0 gap-2"
           onSubmit={(event) => {
