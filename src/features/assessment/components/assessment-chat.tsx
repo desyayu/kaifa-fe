@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { AssessmentResult } from '@/features/assessment/types/assessment.types';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 interface AssessmentChatProps {
@@ -18,7 +19,7 @@ interface AssessmentChatResponse {
   success: boolean;
   data?: {
     reply: string;
-    result?: unknown;
+    result?: AssessmentResult;
   };
   message?: string;
 }
@@ -55,6 +56,12 @@ interface SpeechRecognitionLike {
 }
 
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+const latestAssessmentResultStorageKey = 'kaifa:assessment-result:latest';
+
+function createAssessmentResultStorageKey(moduleId: string) {
+  return `kaifa:assessment-result:${moduleId}`;
+}
 
 declare global {
   interface Window {
@@ -394,7 +401,6 @@ export function AssessmentChat({
       }
 
       const responseData = payload.data;
-      const hasResult = Boolean(responseData.result);
       setMessages((current) => [
         ...current,
         {
@@ -405,7 +411,17 @@ export function AssessmentChat({
       ]);
       setIsThinking(false);
 
-      if (hasResult) {
+      if (responseData.result) {
+        try {
+          const serializedResult = JSON.stringify(responseData.result);
+          window.sessionStorage.setItem(
+            createAssessmentResultStorageKey(moduleId),
+            serializedResult,
+          );
+          window.sessionStorage.setItem(latestAssessmentResultStorageKey, serializedResult);
+        } catch {
+          // The result is still available in this response; storage can fail in restricted browsers.
+        }
         setIsFinishing(true);
         window.setTimeout(() => router.push(gradeHref), 900);
       }

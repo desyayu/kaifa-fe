@@ -277,16 +277,24 @@ async function getAuthHeaders() {
   }
 }
 
+function getFallbackSyllabus(language: SyllabusLanguage) {
+  return englishSyllabi.find((syllabus) => syllabus.language === language) ?? null;
+}
+
+function getFallbackModules(syllabusId: string) {
+  const syllabus = englishSyllabi.find(
+    (item) => item.id === syllabusId || item.units.some((unit) => unit.unit_id === syllabusId),
+  );
+  return syllabus?.units.find((unit) => unit.unit_id === syllabusId)?.items ?? [];
+}
+
 export async function getSyllabusModules({
   syllabusId,
 }: GetSyllabusModulesParams): Promise<SyllabusModule[]> {
   const apiUrl = process.env.SYLLABUS_API_URL ?? process.env.NEXT_PUBLIC_API_URL;
 
   if (!apiUrl) {
-    const syllabus = englishSyllabi.find(
-      (item) => item.id === syllabusId || item.units.some((unit) => unit.unit_id === syllabusId),
-    );
-    return syllabus?.units.find((unit) => unit.unit_id === syllabusId)?.items ?? [];
+    return getFallbackModules(syllabusId);
   }
 
   const url = createApiUrl(`syllabi/${encodeURIComponent(syllabusId)}/modules`, apiUrl);
@@ -294,7 +302,11 @@ export async function getSyllabusModules({
   const response = await fetch(url, {
     cache: 'no-store',
     ...(authHeaders ? { headers: authHeaders } : {}),
-  });
+  }).catch(() => null);
+
+  if (!response) {
+    return getFallbackModules(syllabusId);
+  }
 
   if (!response.ok) {
     const error = (await response.json().catch(() => null)) as { message?: string } | null;
@@ -323,7 +335,11 @@ export async function getSyllabus({
     const response = await fetch(url, {
       cache: 'no-store',
       ...(authHeaders ? { headers: authHeaders } : {}),
-    });
+    }).catch(() => null);
+
+    if (!response) {
+      return getFallbackSyllabus(language);
+    }
 
     if (!response.ok) {
       const error = (await response.json().catch(() => null)) as { message?: string } | null;
@@ -361,5 +377,5 @@ export async function getSyllabus({
     return catalog;
   }
 
-  return englishSyllabi.find((syllabus) => syllabus.language === language) ?? null;
+  return getFallbackSyllabus(language);
 }

@@ -1,9 +1,9 @@
-export interface AssessmentResult {
-  level: string;
-  score: number;
-  summary: string;
-  strengths: string[];
-  areas: string[];
+export interface AssessmentResult extends Record<string, unknown> {
+  level?: string;
+  score?: number | string;
+  summary?: string;
+  strengths?: string[];
+  areas?: string[];
 }
 
 export interface StartAssessmentData {
