@@ -131,6 +131,33 @@ function normalizeTopics(topicScope?: string[] | string) {
   );
 }
 
+function normalizeStringList(value: unknown) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (typeof item === 'string' || typeof item === 'number') {
+          return String(item).trim();
+        }
+
+        if (isRecord(item)) {
+          return readString(item, ['title', 'name', 'activity', 'term']);
+        }
+
+        return undefined;
+      })
+      .filter((item): item is string => Boolean(item));
+  }
+
+  if (typeof value === 'string') {
+    return value
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+
+  return [];
+}
+
 function normalizeGrade(className?: string) {
   if (!className) {
     return 0;
@@ -207,7 +234,14 @@ function normalizeApiModules(modules: ApiRecord[], syllabusId: string): Syllabus
         readString(module, ['title', 'module_title', 'name']) ?? `Modul ${index + 1}`;
       const moduleOrder = readNumber(module, ['order']);
       const moduleStatus = readString(module, ['status']);
+      const moduleDescription = readString(module, ['description', 'desc']);
       const topicsValue = module.topic_scope ?? module.topics ?? module.topic ?? module.scope;
+      const activities = normalizeStringList(module.activities);
+      const grammarFocus = normalizeStringList(module.grammar_focus);
+      const topicScopeTerms = normalizeStringList(module.topic_scope_terms);
+      const vocabularyLoad = readNumber(module, ['vocabulary_load']);
+      const estimationDurationMinutes = readNumber(module, ['estimation_duration_minutes']);
+      const masteryThreshold = readNumber(module, ['mastery_threshold']);
 
       return {
         item_id:
@@ -217,6 +251,15 @@ function normalizeApiModules(modules: ApiRecord[], syllabusId: string): Syllabus
         topics: normalizeTopics(
           Array.isArray(topicsValue) || typeof topicsValue === 'string' ? topicsValue : undefined,
         ),
+        ...(activities.length > 0 ? { activities } : {}),
+        ...(moduleDescription ? { description: moduleDescription } : {}),
+        ...(estimationDurationMinutes !== undefined
+          ? { estimation_duration_minutes: estimationDurationMinutes }
+          : {}),
+        ...(grammarFocus.length > 0 ? { grammar_focus: grammarFocus } : {}),
+        ...(masteryThreshold !== undefined ? { mastery_threshold: masteryThreshold } : {}),
+        ...(topicScopeTerms.length > 0 ? { topic_scope_terms: topicScopeTerms } : {}),
+        ...(vocabularyLoad !== undefined ? { vocabulary_load: vocabularyLoad } : {}),
         ...(moduleStatus ? { status: moduleStatus } : {}),
         ...(moduleOrder !== undefined ? { order: moduleOrder } : {}),
       };
@@ -277,16 +320,24 @@ async function getAuthHeaders() {
   }
 }
 
+function getFallbackSyllabus(language: SyllabusLanguage) {
+  return englishSyllabi.find((syllabus) => syllabus.language === language) ?? null;
+}
+
+function getFallbackModules(syllabusId: string) {
+  const syllabus = englishSyllabi.find(
+    (item) => item.id === syllabusId || item.units.some((unit) => unit.unit_id === syllabusId),
+  );
+  return syllabus?.units.find((unit) => unit.unit_id === syllabusId)?.items ?? [];
+}
+
 export async function getSyllabusModules({
   syllabusId,
 }: GetSyllabusModulesParams): Promise<SyllabusModule[]> {
   const apiUrl = process.env.SYLLABUS_API_URL ?? process.env.NEXT_PUBLIC_API_URL;
 
   if (!apiUrl) {
-    const syllabus = englishSyllabi.find(
-      (item) => item.id === syllabusId || item.units.some((unit) => unit.unit_id === syllabusId),
-    );
-    return syllabus?.units.find((unit) => unit.unit_id === syllabusId)?.items ?? [];
+    return getFallbackModules(syllabusId);
   }
 
   const url = createApiUrl(`syllabi/${encodeURIComponent(syllabusId)}/modules`, apiUrl);
@@ -294,7 +345,11 @@ export async function getSyllabusModules({
   const response = await fetch(url, {
     cache: 'no-store',
     ...(authHeaders ? { headers: authHeaders } : {}),
-  });
+  }).catch(() => null);
+
+  if (!response) {
+    return getFallbackModules(syllabusId);
+  }
 
   if (!response.ok) {
     const error = (await response.json().catch(() => null)) as { message?: string } | null;
@@ -323,7 +378,11 @@ export async function getSyllabus({
     const response = await fetch(url, {
       cache: 'no-store',
       ...(authHeaders ? { headers: authHeaders } : {}),
-    });
+    }).catch(() => null);
+
+    if (!response) {
+      return getFallbackSyllabus(language);
+    }
 
     if (!response.ok) {
       const error = (await response.json().catch(() => null)) as { message?: string } | null;
@@ -361,5 +420,5 @@ export async function getSyllabus({
     return catalog;
   }
 
-  return englishSyllabi.find((syllabus) => syllabus.language === language) ?? null;
+  return getFallbackSyllabus(language);
 }

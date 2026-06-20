@@ -14,14 +14,14 @@ export async function POST(request: NextRequest) {
 
   if (!apiBaseUrl) {
     return NextResponse.json(
-      { success: false, message: 'Konfigurasi API assessment belum tersedia' },
+      { success: false, message: 'Konfigurasi API learning belum tersedia' },
       { status: 500 },
     );
   }
 
   const { response: apiResponse, tokens } = await fetchWithAuthRefresh({
     apiBaseUrl,
-    endpoint: 'assessment/speech',
+    endpoint: 'learning/speech/tts',
     request,
     init: {
       method: 'POST',

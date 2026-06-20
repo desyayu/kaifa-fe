@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { AssessmentResult } from '@/features/assessment/types/assessment.types';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 interface AssessmentChatProps {
+  activitySteps: string[];
   gradeHref: string;
   initialReply?: string | undefined;
   language: SyllabusLanguage;
@@ -18,7 +20,15 @@ interface AssessmentChatResponse {
   success: boolean;
   data?: {
     reply: string;
-    result?: unknown;
+    result?: AssessmentResult;
+  };
+  message?: string;
+}
+
+interface SpeechToTextResponse {
+  success: boolean;
+  data?: {
+    text: string;
   };
   message?: string;
 }
@@ -29,38 +39,17 @@ interface ChatMessage {
   text: string;
 }
 
-interface SpeechRecognitionEventLike {
-  results: {
-    [index: number]: {
-      [index: number]: {
-        transcript: string;
-      };
-    };
-  };
+const latestAssessmentResultStorageKey = 'kaifa:assessment-result:latest';
+const preferredAudioMimeTypes = ['audio/webm;codecs=opus', 'audio/webm'];
+const maxRecordingDurationMs = 12_000;
+const speechToTextTimeoutMs = 20_000;
+
+function createAssessmentResultStorageKey(moduleId: string) {
+  return `kaifa:assessment-result:${moduleId}`;
 }
 
-interface SpeechRecognitionErrorEventLike {
-  error: string;
-}
-
-interface SpeechRecognitionLike {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onend: (() => void) | null;
-  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
-
-declare global {
-  interface Window {
-    SpeechRecognition?: SpeechRecognitionConstructor;
-    webkitSpeechRecognition?: SpeechRecognitionConstructor;
-  }
+function getSupportedAudioMimeType() {
+  return preferredAudioMimeTypes.find((mimeType) => MediaRecorder.isTypeSupported(mimeType));
 }
 
 const assessmentQuestions = {
@@ -96,6 +85,8 @@ const assessmentChatCopy = {
     audioPlayError: 'AI audio could not be played. Please try again.',
     speechRecognitionUnsupported:
       'Speech to text is not supported in this browser. You can still type your answer.',
+    transcribing: 'Processing your voice...',
+    speechTimeout: 'Voice processing took too long. Please try again.',
     microphonePermission: 'Allow microphone access to use this feature.',
     voiceNotCaptured: 'Your voice was not captured. Please try again.',
     sendError: 'Your answer could not be sent. Please try again.',
@@ -103,7 +94,7 @@ const assessmentChatCopy = {
     playAiResponse: 'Play AI response',
     playing: 'Playing...',
     listen: 'Listen',
-    listening: 'Listening... please speak',
+    listening: 'Listening... tap the microphone again when done',
     answerLabel: 'Write answer',
     preparingResult: 'Preparing assessment result...',
     answerPlaceholder: 'Write your answer...',
@@ -116,11 +107,6 @@ const assessmentChatCopy = {
     sessionDescription: 'Answer with confidence. Kaifa will guide you and give feedback.',
     selectedMaterial: 'Selected material',
     progressLabel: 'Assessment progress',
-    steps: [
-      ['Listen to AI', 'Press play on the response.'],
-      ['Answer the question', 'Type or use the microphone.'],
-      ['Get feedback', 'AI helps improve your answer.'],
-    ],
   },
   arabic: {
     partnerName: 'شريك التعلم كايفا',
@@ -133,6 +119,8 @@ const assessmentChatCopy = {
     audioPlayError: 'تعذر تشغيل صوت الذكاء الاصطناعي. حاول مرة أخرى.',
     speechRecognitionUnsupported:
       'تحويل الكلام إلى نص غير مدعوم في هذا المتصفح. يمكنك كتابة إجابتك.',
+    transcribing: 'جارٍ معالجة صوتك...',
+    speechTimeout: 'استغرقت معالجة الصوت وقتاً طويلاً. حاول مرة أخرى.',
     microphonePermission: 'اسمح بالوصول إلى الميكروفون لاستخدام هذه الميزة.',
     voiceNotCaptured: 'لم يتم التقاط صوتك. حاول مرة أخرى.',
     sendError: 'تعذر إرسال إجابتك. حاول مرة أخرى.',
@@ -140,7 +128,7 @@ const assessmentChatCopy = {
     playAiResponse: 'تشغيل رد الذكاء الاصطناعي',
     playing: 'جارٍ التشغيل...',
     listen: 'استمع',
-    listening: 'جارٍ الاستماع... تفضل بالكلام',
+    listening: 'جارٍ الاستماع... اضغط الميكروفون مرة أخرى عند الانتهاء',
     answerLabel: 'اكتب الإجابة',
     preparingResult: 'جارٍ إعداد نتيجة التقييم...',
     answerPlaceholder: 'اكتب إجابتك...',
@@ -153,11 +141,6 @@ const assessmentChatCopy = {
     sessionDescription: 'أجب بثقة. سترافقك كايفا وتقدم لك ملاحظات.',
     selectedMaterial: 'المادة المختارة',
     progressLabel: 'تقدم التقييم',
-    steps: [
-      ['استمع إلى الذكاء الاصطناعي', 'اضغط زر التشغيل على الرد.'],
-      ['أجب عن السؤال', 'اكتب أو استخدم الميكروفون.'],
-      ['احصل على ملاحظات', 'يساعدك الذكاء الاصطناعي على تحسين إجابتك.'],
-    ],
   },
 } satisfies Record<
   SyllabusLanguage,
@@ -170,6 +153,8 @@ const assessmentChatCopy = {
     speechUnavailable: string;
     audioPlayError: string;
     speechRecognitionUnsupported: string;
+    transcribing: string;
+    speechTimeout: string;
     microphonePermission: string;
     voiceNotCaptured: string;
     sendError: string;
@@ -190,7 +175,6 @@ const assessmentChatCopy = {
     sessionDescription: string;
     selectedMaterial: string;
     progressLabel: string;
-    steps: [string, string][];
   }
 >;
 
@@ -223,6 +207,7 @@ function PlayIcon({ isPlaying }: { isPlaying: boolean }) {
 }
 
 export function AssessmentChat({
+  activitySteps,
   gradeHref,
   initialReply,
   language,
@@ -244,14 +229,21 @@ export function AssessmentChat({
   const [answeredCount, setAnsweredCount] = useState(0);
   const [answer, setAnswer] = useState('');
   const [isListening, setIsListening] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
   const [playingId, setPlayingId] = useState<number | null>(null);
   const [speechNotice, setSpeechNotice] = useState('');
   const [isSessionOpen, setIsSessionOpen] = useState(false);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const isUnmountingRef = useRef(false);
+  const recordingTimeoutRef = useRef<number | null>(null);
+  const isStoppingRecordingRef = useRef(false);
+  const recordingMimeTypeRef = useRef('audio/webm');
   const messageIdRef = useRef(2);
   const messageListRef = useRef<HTMLDivElement | null>(null);
 
@@ -264,7 +256,15 @@ export function AssessmentChat({
 
   useEffect(() => {
     return () => {
-      recognitionRef.current?.stop();
+      isUnmountingRef.current = true;
+      if (mediaRecorderRef.current?.state === 'recording') {
+        mediaRecorderRef.current.onstop = null;
+        mediaRecorderRef.current.stop();
+      }
+      if (recordingTimeoutRef.current) {
+        window.clearTimeout(recordingTimeoutRef.current);
+      }
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
       audioRef.current?.pause();
       if (audioUrlRef.current) {
         URL.revokeObjectURL(audioUrlRef.current);
@@ -299,7 +299,7 @@ export function AssessmentChat({
     try {
       setPlayingId(message.id);
       setSpeechNotice('');
-      const response = await fetch('/api/assessment/speech', {
+      const response = await fetch('/api/assessment/speech/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_text: message.text }),
@@ -333,38 +333,158 @@ export function AssessmentChat({
     }
   }
 
-  function toggleListening() {
-    if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
+  function stopRecordingStream() {
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    mediaStreamRef.current = null;
+  }
+
+  function clearRecordingTimeout() {
+    if (!recordingTimeoutRef.current) return;
+
+    window.clearTimeout(recordingTimeoutRef.current);
+    recordingTimeoutRef.current = null;
+  }
+
+  function stopActiveRecording() {
+    if (isStoppingRecordingRef.current) return;
+
+    isStoppingRecordingRef.current = true;
+    setIsListening(false);
+    setIsTranscribing(true);
+    setSpeechNotice('');
+    clearRecordingTimeout();
+
+    try {
+      if (mediaRecorderRef.current?.state === 'recording') {
+        mediaRecorderRef.current.requestData();
+        mediaRecorderRef.current.stop();
+      }
+    } catch {
+      isStoppingRecordingRef.current = false;
+      setIsTranscribing(false);
+      setSpeechNotice(copy.voiceNotCaptured);
+      stopRecordingStream();
       return;
     }
 
-    const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-    if (!Recognition) {
+    window.setTimeout(() => {
+      if (isUnmountingRef.current) return;
+
+      const audioBlob = new Blob(audioChunksRef.current, { type: recordingMimeTypeRef.current });
+      audioChunksRef.current = [];
+      mediaRecorderRef.current = null;
+      isStoppingRecordingRef.current = false;
+      setIsListening(false);
+      stopRecordingStream();
+
+      transcribeAudio(audioBlob)
+        .then((transcript) => {
+          setAnswer(transcript);
+          setIsTranscribing(false);
+          sendAnswer(transcript);
+        })
+        .catch((error) => {
+          setIsTranscribing(false);
+          setSpeechNotice(error instanceof Error ? error.message : copy.voiceNotCaptured);
+        });
+    }, 0);
+  }
+
+  async function transcribeAudio(audioBlob: Blob) {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), speechToTextTimeoutMs);
+
+    let response: Response;
+
+    try {
+      response = await fetch('/api/assessment/speech/stt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'audio/webm' },
+        body: audioBlob,
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error(copy.speechTimeout);
+      }
+
+      throw error;
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+
+    const payload = (await response.json().catch(() => null)) as SpeechToTextResponse | null;
+
+    if (!response.ok || !payload?.success || !payload.data?.text?.trim()) {
+      throw new Error(payload?.message ?? copy.voiceNotCaptured);
+    }
+
+    return payload.data.text.trim();
+  }
+
+  async function toggleListening() {
+    if (mediaRecorderRef.current || isListening) {
+      stopActiveRecording();
+      return;
+    }
+
+    if (isThinking || isFinishing || isTranscribing) return;
+
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setSpeechNotice(copy.speechRecognitionUnsupported);
       return;
     }
 
-    const recognition = new Recognition();
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.lang = language === 'arabic' ? 'ar-SA' : 'en-US';
-    recognition.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript;
-      if (transcript) setAnswer(transcript);
-    };
-    recognition.onerror = (event) => {
-      setSpeechNotice(
-        event.error === 'not-allowed' ? copy.microphonePermission : copy.voiceNotCaptured,
-      );
+    try {
+      const mimeType = getSupportedAudioMimeType();
+
+      if (!mimeType) {
+        setSpeechNotice(copy.speechRecognitionUnsupported);
+        return;
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream, { mimeType });
+
+      audioChunksRef.current = [];
+      mediaStreamRef.current = stream;
+      mediaRecorderRef.current = recorder;
+      recordingMimeTypeRef.current = mimeType;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) audioChunksRef.current.push(event.data);
+      };
+
+      recorder.onerror = () => {
+        clearRecordingTimeout();
+        isStoppingRecordingRef.current = false;
+        setSpeechNotice(copy.voiceNotCaptured);
+        setIsListening(false);
+        setIsTranscribing(false);
+        stopRecordingStream();
+      };
+
+      recorder.onstop = () => {
+        stopRecordingStream();
+      };
+
+      setSpeechNotice('');
+      setIsListening(true);
+      isStoppingRecordingRef.current = false;
+      recorder.start(250);
+      recordingTimeoutRef.current = window.setTimeout(() => {
+        stopActiveRecording();
+      }, maxRecordingDurationMs);
+    } catch (error) {
       setIsListening(false);
-    };
-    recognition.onend = () => setIsListening(false);
-    recognitionRef.current = recognition;
-    setSpeechNotice('');
-    setIsListening(true);
-    recognition.start();
+      setIsTranscribing(false);
+      isStoppingRecordingRef.current = false;
+      clearRecordingTimeout();
+      stopRecordingStream();
+      setSpeechNotice(
+        error instanceof DOMException ? copy.microphonePermission : copy.voiceNotCaptured,
+      );
+    }
   }
 
   async function sendAnswer(text = answer) {
@@ -394,7 +514,6 @@ export function AssessmentChat({
       }
 
       const responseData = payload.data;
-      const hasResult = Boolean(responseData.result);
       setMessages((current) => [
         ...current,
         {
@@ -405,7 +524,17 @@ export function AssessmentChat({
       ]);
       setIsThinking(false);
 
-      if (hasResult) {
+      if (responseData.result) {
+        try {
+          const serializedResult = JSON.stringify(responseData.result);
+          window.sessionStorage.setItem(
+            createAssessmentResultStorageKey(moduleId),
+            serializedResult,
+          );
+          window.sessionStorage.setItem(latestAssessmentResultStorageKey, serializedResult);
+        } catch {
+          // The result is still available in this response; storage can fail in restricted browsers.
+        }
         setIsFinishing(true);
         window.setTimeout(() => router.push(gradeHref), 900);
       }
@@ -529,10 +658,10 @@ export function AssessmentChat({
           />
         </div>
         {speechNotice && <p className="mb-2 text-xs font-bold text-[#9a5b29]">{speechNotice}</p>}
-        {isListening && (
+        {(isListening || isTranscribing) && (
           <div className="mb-3 flex items-center justify-center gap-2 rounded-2xl bg-[#fce8e4] px-4 py-2.5 text-xs font-black text-[#b64638]">
             <span className="size-2 animate-pulse rounded-full bg-[#d55242]" />
-            {copy.listening}
+            {isTranscribing ? copy.transcribing : copy.listening}
           </div>
         )}
 
@@ -564,9 +693,10 @@ export function AssessmentChat({
           <button
             type="button"
             onClick={toggleListening}
+            disabled={isThinking || isFinishing || isTranscribing}
             className={`grid size-11 shrink-0 place-items-center rounded-xl text-white shadow-[0_3px_0_rgba(73,50,29,0.25)] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#d55242]/30 focus-visible:outline-none sm:size-12 sm:rounded-2xl sm:shadow-[0_5px_0_rgba(73,50,29,0.25)] ${
               isListening ? 'bg-[#d55242]' : 'bg-[#2f6a43]'
-            }`}
+            } disabled:pointer-events-none disabled:opacity-40`}
             aria-label={isListening ? copy.stopMicrophone : copy.answerWithMicrophone}
             aria-pressed={isListening}
           >
@@ -656,17 +786,16 @@ export function AssessmentChat({
               </div>
 
               <div className="mt-5 grid gap-3">
-                {copy.steps.map(([title, description], index) => (
+                {activitySteps.map((title, index) => (
                   <div
                     key={title}
-                    className="flex gap-3 rounded-2xl border border-[#ead8b7] bg-white/60 p-3"
+                    className="flex items-center gap-3 rounded-2xl border border-[#ead8b7] bg-white/60 p-3"
                   >
                     <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#f2b84b] text-xs font-black text-[#49321d]">
                       {index + 1}
                     </span>
-                    <div>
-                      <p className="text-xs font-black">{title}</p>
-                      <p className="mt-0.5 text-[11px] leading-4 text-[#8b765a]">{description}</p>
+                    <div className="min-w-0">
+                      <p className="text-xs leading-4 font-black">{title}</p>
                     </div>
                   </div>
                 ))}

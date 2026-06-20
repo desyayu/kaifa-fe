@@ -142,6 +142,19 @@ describe('getSyllabus', () => {
     await expect(getSyllabus({ language: 'english' })).rejects.toThrow('invalid request body');
   });
 
+  it('falls back to local syllabus when API fetch fails', async () => {
+    process.env.SYLLABUS_API_URL = 'https://api.example.com/api';
+    global.fetch = jest.fn().mockRejectedValueOnce(new TypeError('fetch failed')) as typeof fetch;
+
+    const result = await getSyllabus({ language: 'english' });
+
+    expect(result).toMatchObject({
+      id: 'syllabus-kelas-9',
+      language: 'english',
+      units: expect.any(Array),
+    });
+  });
+
   it('handles API payload without level or modules', async () => {
     process.env.SYLLABUS_API_URL = 'https://api.example.com/api';
     global.fetch = jest
@@ -276,8 +289,15 @@ describe('getSyllabus', () => {
             syllabus_id: 'syl-eng-ix-01',
             language: 'english',
             title: 'Introducing Yourself',
+            description: 'string',
             topic_scope:
-              'Greetings & Islamic Etiquette, Personal Information, Talking About Yourself',
+              'Greetings & Islamic Etiquette, Personal Information, Talking About Yourself, Introducing Friends, Assessment',
+            activities: ['listening', 'speaking', 'ask questions'],
+            vocabulary_load: 40,
+            grammar_focus: ['subject pronouns', 'simple present tense'],
+            topic_scope_terms: ['classroom', 'family', 'greeting'],
+            estimation_duration_minutes: 30,
+            mastery_threshold: 80,
             status: 'available',
             order: 1,
           },
@@ -295,7 +315,20 @@ describe('getSyllabus', () => {
       {
         item_id: 'mod-eng-ix-01-01',
         module_title: 'Introducing Yourself',
-        topics: ['Greetings & Islamic Etiquette', 'Personal Information', 'Talking About Yourself'],
+        activities: ['listening', 'speaking', 'ask questions'],
+        description: 'string',
+        estimation_duration_minutes: 30,
+        grammar_focus: ['subject pronouns', 'simple present tense'],
+        mastery_threshold: 80,
+        topics: [
+          'Greetings & Islamic Etiquette',
+          'Personal Information',
+          'Talking About Yourself',
+          'Introducing Friends',
+          'Assessment',
+        ],
+        topic_scope_terms: ['classroom', 'family', 'greeting'],
+        vocabulary_load: 40,
         status: 'available',
         order: 1,
       },
@@ -316,5 +349,17 @@ describe('getSyllabus', () => {
     await expect(
       getSyllabusModules({ syllabusId: 'syl-eng-ix-01', language: 'english' }),
     ).rejects.toThrow('invalid request body');
+  });
+
+  it('falls back to local modules when modules endpoint fetch fails', async () => {
+    process.env.SYLLABUS_API_URL = 'https://api.example.com/api';
+    global.fetch = jest.fn().mockRejectedValueOnce(new TypeError('fetch failed')) as typeof fetch;
+
+    const result = await getSyllabusModules({
+      syllabusId: 'unit-9-1',
+      language: 'english',
+    });
+
+    expect(result.map((module) => module.item_id)).toEqual(['modul-9-1-1', 'modul-9-1-2']);
   });
 });

@@ -85,6 +85,75 @@ describe('POST /api/assessment/chat', () => {
     });
   });
 
+  it('normalizes alternate backend response field names', async () => {
+    process.env.NEXT_PUBLIC_API_URL = 'https://api.example.com/api';
+    global.fetch = jest.fn().mockResolvedValueOnce(
+      new MockJsonResponse({
+        success: true,
+        data: {
+          ai_response: 'Great answer. Tell me one more thing.',
+          assessment_result: {
+            level: 'A2',
+            score: 72,
+            summary: 'Good basic conversation skills.',
+            strengths: ['Clear introduction'],
+            areas: ['Longer explanations'],
+          },
+        },
+      }),
+    ) as typeof fetch;
+
+    const response = await POST(
+      createRequest({ module_id: 'mod-eng-ix-01-01', user_text: 'Hello' }),
+    );
+
+    await expect(response.json()).resolves.toMatchObject({
+      success: true,
+      data: {
+        reply: 'Great answer. Tell me one more thing.',
+        result: {
+          level: 'A2',
+          score: 72,
+        },
+      },
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it('accepts completed assessment responses without a reply', async () => {
+    process.env.NEXT_PUBLIC_API_URL = 'https://api.example.com/api';
+    global.fetch = jest.fn().mockResolvedValueOnce(
+      new MockJsonResponse({
+        success: true,
+        data: {
+          assessment_result: {
+            level: 'B1',
+            score: 81,
+            summary: 'Ready for the next learning path.',
+            strengths: ['Confident responses'],
+            areas: ['Grammar accuracy'],
+          },
+        },
+      }),
+    ) as typeof fetch;
+
+    const response = await POST(
+      createRequest({ module_id: 'mod-eng-ix-01-01', user_text: 'I want to improve this year.' }),
+    );
+
+    await expect(response.json()).resolves.toMatchObject({
+      success: true,
+      data: {
+        reply: 'Assessment completed. Preparing your result...',
+        result: {
+          level: 'B1',
+          score: 81,
+        },
+      },
+    });
+    expect(response.status).toBe(200);
+  });
+
   it('returns validation error when body is incomplete', async () => {
     process.env.NEXT_PUBLIC_API_URL = 'https://api.example.com/api';
 

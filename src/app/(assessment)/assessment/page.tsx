@@ -21,11 +21,7 @@ const assessmentPageCopy = {
     sessionTitle: 'Practice with AI',
     sessionDescription: 'Answer with confidence. Kaifa will guide you and give feedback.',
     selectedMaterial: 'Selected material',
-    steps: [
-      ['Listen to AI', 'Press play on the response.'],
-      ['Answer the question', 'Type or use the microphone.'],
-      ['Get feedback', 'AI helps improve your answer.'],
-    ],
+    fallbackActivities: ['Listen to AI', 'Answer the question', 'Get feedback'],
   },
   arabic: {
     backToModules: 'العودة إلى الوحدات',
@@ -37,11 +33,7 @@ const assessmentPageCopy = {
     sessionTitle: 'تدرّب مع الذكاء الاصطناعي',
     sessionDescription: 'أجب بثقة. سترافقك كايفا وتقدم لك ملاحظات.',
     selectedMaterial: 'المادة المختارة',
-    steps: [
-      ['استمع إلى الذكاء الاصطناعي', 'اضغط زر التشغيل على الرد.'],
-      ['أجب عن السؤال', 'اكتب أو استخدم الميكروفون.'],
-      ['احصل على ملاحظات', 'يساعدك الذكاء الاصطناعي على تحسين إجابتك.'],
-    ],
+    fallbackActivities: ['استمع إلى الذكاء الاصطناعي', 'أجب عن السؤال', 'احصل على ملاحظات'],
   },
 } satisfies Record<
   SyllabusLanguage,
@@ -55,7 +47,7 @@ const assessmentPageCopy = {
     sessionTitle: string;
     sessionDescription: string;
     selectedMaterial: string;
-    steps: [string, string][];
+    fallbackActivities: string[];
   }
 >;
 
@@ -66,6 +58,20 @@ function getQueryValue(value: string | string[] | undefined) {
 function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
   const language = getQueryValue(value);
   return language === 'english' || language === 'arabic' ? language : undefined;
+}
+
+function formatActivityTitle(activity: string) {
+  const trimmedActivity = activity.trim();
+  if (!trimmedActivity) return '';
+
+  return `${trimmedActivity.charAt(0).toUpperCase()}${trimmedActivity.slice(1)}`;
+}
+
+function createActivitySteps(activities: string[] | undefined, fallbackActivities: string[]) {
+  const apiActivities =
+    activities?.map((activity) => formatActivityTitle(activity)).filter(Boolean) ?? [];
+
+  return apiActivities.length > 0 ? apiActivities : fallbackActivities;
 }
 
 export default async function AssessmentPage({
@@ -94,6 +100,7 @@ export default async function AssessmentPage({
     catalog && unit && selectedModule
       ? `/grade?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
       : '/grade';
+  const activitySteps = createActivitySteps(selectedModule?.activities, copy.fallbackActivities);
   const assessment = selectedModule
     ? await startAssessment({ moduleId: selectedModule.item_id })
     : null;
@@ -161,14 +168,13 @@ export default async function AssessmentPage({
                 <p className="mt-1 text-sm leading-6 text-[#75644f]">{unit.unit_title}</p>
 
                 <div className="mt-5 space-y-3">
-                  {copy.steps.map(([title, description], index) => (
-                    <div key={title} className="flex gap-3">
+                  {activitySteps.map((title, index) => (
+                    <div key={title} className="flex items-center gap-3">
                       <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#f2b84b] text-xs font-black text-[#49321d]">
                         {index + 1}
                       </span>
-                      <div>
-                        <p className="text-xs font-black">{title}</p>
-                        <p className="mt-0.5 text-[11px] leading-4 text-[#8b765a]">{description}</p>
+                      <div className="min-w-0">
+                        <p className="text-xs leading-4 font-black">{title}</p>
                       </div>
                     </div>
                   ))}
@@ -177,6 +183,7 @@ export default async function AssessmentPage({
             </aside>
 
             <AssessmentChat
+              activitySteps={activitySteps}
               gradeHref={gradeHref}
               initialReply={assessment?.reply}
               language={catalog.language}
