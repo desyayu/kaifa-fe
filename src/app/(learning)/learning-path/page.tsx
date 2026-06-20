@@ -26,6 +26,9 @@ const learningPathCopy = {
     },
     sequenceHint: 'Follow the sessions in order so your skills grow step by step.',
     targetLabel: 'Target',
+    progressLabel: 'Progress',
+    timeLabel: 'min',
+    topicLabel: 'Topic',
     startAction: 'Start',
   },
   arabic: {
@@ -44,6 +47,9 @@ const learningPathCopy = {
     },
     sequenceHint: 'اتبع الجلسات بالترتيب حتى تتطور مهاراتك خطوة بخطوة.',
     targetLabel: 'الهدف',
+    progressLabel: 'التقدم',
+    timeLabel: 'دقيقة',
+    topicLabel: 'الموضوع',
     startAction: 'ابدأ',
   },
 } satisfies Record<
@@ -64,6 +70,9 @@ const learningPathCopy = {
     };
     sequenceHint: string;
     targetLabel: string;
+    progressLabel: string;
+    timeLabel: string;
+    topicLabel: string;
     startAction: string;
   }
 >;
@@ -77,6 +86,10 @@ const focusStyles: Record<string, string> = {
   practice: 'bg-[#fce8e4] text-[#a64438]',
   vocabulary: 'bg-[#f2ecff] text-[#7154b7]',
   grammar: 'bg-[#fff1d5] text-[#9a681d]',
+  speaking: 'bg-[#e8f1e8] text-[#2f6a43]',
+  listening: 'bg-[#e8eefc] text-[#355aa6]',
+  reading: 'bg-[#fff1d5] text-[#9a681d]',
+  writing: 'bg-[#f2ecff] text-[#7154b7]',
 };
 
 const defaultFocusStyle = 'bg-[#eef1f4] text-[#4a5565]';
@@ -212,6 +225,8 @@ export default async function LearningPathPage({
               <div className="relative space-y-4 before:absolute before:top-10 before:bottom-10 before:left-6 before:w-1 before:rounded-full before:bg-[#dfcda9] sm:before:left-8">
                 {learningPath.items.map((item) => {
                   const learnHref = `/learn?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}&level=${encodeURIComponent(learningPath.level)}&path=${item.id}`;
+                  const progress = Math.min(Math.max(item.progress ?? 0, 0), 100);
+                  const targets = item.target?.length ? item.target : [item.objective];
 
                   return (
                     <article
@@ -228,14 +243,43 @@ export default async function LearningPathPage({
                           >
                             {item.focus}
                           </span>
+                          {item.requiredTime !== undefined ? (
+                            <span className="rounded-full bg-[#f4ead6] px-3 py-1 text-[10px] font-black text-[#74512a]">
+                              {item.requiredTime} {copy.timeLabel}
+                            </span>
+                          ) : null}
                         </div>
                         <h3 className="mt-2 text-lg font-black sm:text-xl">{item.title}</h3>
                         <p className="mt-1 text-xs leading-5 text-[#75644f] sm:text-sm">
                           {item.description}
                         </p>
-                        <p className="mt-3 text-[11px] leading-5 font-bold text-[#2f6a43]">
-                          {copy.targetLabel}: {item.objective}
-                        </p>
+                        {item.topicScope ? (
+                          <p className="mt-3 text-[11px] leading-5 font-bold text-[#74512a]">
+                            {copy.topicLabel}: {item.topicScope}
+                          </p>
+                        ) : null}
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {targets.map((target) => (
+                            <span
+                              key={target}
+                              className="rounded-full bg-[#eef5ec] px-3 py-1 text-[11px] leading-5 font-bold text-[#2f6a43]"
+                            >
+                              {target}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="mt-4 max-w-sm">
+                          <div className="mb-1 flex items-center justify-between text-[10px] font-black tracking-[0.12em] text-[#75644f] uppercase">
+                            <span>{copy.progressLabel}</span>
+                            <span>{progress}%</span>
+                          </div>
+                          <div className="h-2 rounded-full bg-[#ead8b7]">
+                            <div
+                              className="h-full rounded-full bg-[#2f6a43]"
+                              style={{ width: `${progress}%` }}
+                            />
+                          </div>
+                        </div>
                       </div>
                       <Link
                         href={learnHref}

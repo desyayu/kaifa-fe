@@ -35,16 +35,22 @@ function createRequest(body: unknown, token = 'access-token') {
 }
 
 const learningPath = {
+  id: 'lp-7f9a1c2d3e4b5a60',
   language: 'english',
   module_id: 'mod-eng-ix-01-01',
   level: 'A1',
   topic_scope: 'Introducing yourself',
   steps: [
     {
+      id: 'lp-7f9a1c2d3e4b5a60-step-1',
       order: 1,
+      activity: 'speaking',
       title: 'Introduce yourself',
-      instruction: 'Say your name and greeting.',
-      type: 'explanation',
+      description: 'Say your name and greeting.',
+      required_time: 10,
+      topic_scope: 'greetings and self-introduction',
+      target: ['simple present tense', 'subject pronouns'],
+      progress: 0,
     },
   ],
   total_steps: 1,
