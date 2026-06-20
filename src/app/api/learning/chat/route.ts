@@ -1,32 +1,19 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { fetchWithAuthRefresh, setAuthCookies } from '@/features/auth/server/token-refresh';
-import type {
-  GenerateLearningPathApiData,
-  LearningListeningState,
-  SendLearningChatResponse,
-} from '@/features/learning/types/learning.types';
+import type { SendLearningChatResponse } from '@/features/learning/types/learning.types';
 
 interface LearningChatRequestBody {
-  module_id?: string;
-  level?: string;
-  topic_scope?: string;
-  current_step?: number;
-  learning_path?: GenerateLearningPathApiData;
-  messages?: Array<{ role?: string; content?: string }>;
-  listening_state?: LearningListeningState;
+  learning_path_step_id?: string;
   user_text?: string;
 }
 
 export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as LearningChatRequestBody | null;
-  const moduleId = body?.module_id?.trim();
-  const level = body?.level?.trim();
-  const topicScope = body?.topic_scope?.trim();
+  const learningPathStepId = body?.learning_path_step_id?.trim();
   const userText = body?.user_text?.trim();
-  const currentStep = body?.current_step;
 
-  if (!moduleId || !level || !topicScope || !currentStep || !body?.learning_path || !userText) {
+  if (!learningPathStepId || !userText) {
     return NextResponse.json(
       { success: false, message: 'Data chat belajar belum lengkap' },
       { status: 400 },
@@ -43,7 +30,6 @@ export async function POST(request: NextRequest) {
           type: 'chat',
           reply: `Thank you. Let's keep practicing: ${userText}`,
           question_number: 1,
-          listening_state: body.listening_state,
         },
       },
       { status: 200 },
@@ -61,13 +47,7 @@ export async function POST(request: NextRequest) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        module_id: moduleId,
-        level,
-        topic_scope: topicScope,
-        current_step: currentStep,
-        learning_path: body.learning_path,
-        messages: body.messages ?? [],
-        ...(body.listening_state ? { listening_state: body.listening_state } : {}),
+        learning_path_step_id: learningPathStepId,
         user_text: userText,
       }),
     },

@@ -55,6 +55,11 @@ function createItem(topic: string, index: number, level: string): LearningPathIt
     instruction: `Mampu membahas ${topic.toLowerCase()} dengan kalimat level ${level} yang jelas.`,
     objective: `Mampu membahas ${topic.toLowerCase()} dengan kalimat level ${level} yang jelas.`,
     focus,
+    activity: focus,
+    requiredTime: 10,
+    topicScope: topic,
+    target: [topic],
+    progress: 0,
   };
 }
 
@@ -63,6 +68,7 @@ function createFallbackLearningPath(module: SyllabusModule, level: string): Lear
   const topics = sourceTopics?.length ? sourceTopics.slice(0, 5) : defaultTopics;
 
   return {
+    id: `lp-local-${module.item_id}`,
     level,
     score: 82,
     summary: `Path ini disusun berdasarkan hasil assessment dan modul “${module.module_title}”. Fokus utamanya adalah memperkuat kosakata, struktur kalimat, dan kelancaran berbicara.`,
@@ -85,23 +91,31 @@ function normalizeApiLearningPath(
     .sort((first, second) => first.order - second.order)
     .map((step, index): LearningPathItem => {
       const title = step.title.trim() || `Langkah ${index + 1}`;
-      const instruction = step.instruction.trim();
+      const description = step.description.trim();
       const order = step.order || index + 1;
-      const type = step.type.trim();
+      const activity = step.activity.trim();
+      const target = step.target.filter(Boolean);
+      const objective = target.length ? target.join(', ') : description;
 
       return {
-        id: `path-${order}`,
+        id: step.id || `path-${order}`,
         order,
         title,
-        instruction,
-        description: instruction || 'Ikuti instruksi belajar dari AI untuk langkah ini.',
-        objective: instruction || `Selesaikan ${title.toLowerCase()} dengan runtut.`,
-        focus: type,
-        type,
+        instruction: description,
+        description: description || 'Ikuti instruksi belajar dari AI untuk langkah ini.',
+        objective: objective || `Selesaikan ${title.toLowerCase()} dengan runtut.`,
+        focus: activity,
+        type: activity,
+        activity,
+        requiredTime: step.required_time,
+        topicScope: step.topic_scope,
+        target,
+        progress: step.progress,
       };
     });
 
   return {
+    id: payload.data.id,
     level: payload.data.level,
     summary:
       payload.data.topic_scope ||
@@ -133,7 +147,7 @@ export async function generateLearningPath(
       'Content-Type': 'application/json',
       ...(authHeaders ?? {}),
     },
-    body: JSON.stringify({ module_id: module.item_id, level }),
+    body: JSON.stringify({ module_id: module.item_id }),
   });
 
   if (!response.ok) {
@@ -149,15 +163,21 @@ export function serializeLearningPathForApi(
   learningPath: LearningPath,
 ): GenerateLearningPathApiData {
   return {
+    id: learningPath.id ?? (learningPath.moduleId ? `lp-${learningPath.moduleId}` : 'lp-local'),
     language: learningPath.language ?? 'english',
     module_id: learningPath.moduleId ?? '',
     level: learningPath.level,
     topic_scope: learningPath.topicScope ?? learningPath.summary,
     steps: learningPath.items.map((item) => ({
+      id: item.id,
       order: item.order,
+      activity: item.activity ?? item.type ?? item.focus,
       title: item.title,
-      instruction: item.instruction ?? item.objective ?? item.description,
-      type: item.type ?? item.focus,
+      description: item.description,
+      required_time: item.requiredTime ?? 10,
+      topic_scope: item.topicScope ?? item.title,
+      target: item.target ?? [item.objective],
+      progress: item.progress ?? 0,
     })),
     total_steps: learningPath.totalSteps ?? learningPath.items.length,
   };
@@ -189,20 +209,22 @@ export async function startLearningChat(
     return createFallbackStartChat(params);
   }
 
+  const step = params.learningPath.items.find((item) => item.order === params.currentStep);
+  const learningPathStepId = step?.id;
+
+  if (!learningPathStepId) {
+    throw new Error('Gagal membuka sesi belajar');
+  }
+
   const authHeaders = await getAuthHeaders();
-  const response = await fetch(createApiUrl('learning/start-chat', apiUrl), {
+  const response = await fetch(createApiUrl('learning/start', apiUrl), {
     method: 'POST',
     cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
       ...(authHeaders ?? {}),
     },
-    body: JSON.stringify({
-      module_id: params.moduleId,
-      level: params.level,
-      current_step: params.currentStep,
-      learning_path: serializeLearningPathForApi(params.learningPath),
-    }),
+    body: JSON.stringify({ learning_path_step_id: learningPathStepId }),
   });
 
   if (!response.ok) {

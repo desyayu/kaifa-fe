@@ -3,19 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type {
   GenerateLearningPathApiData,
-  LearningListeningState,
   SendLearningChatResponse,
 } from '@/features/learning/types/learning.types';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 interface LearningChatProps {
   initialParagraph?: string | undefined;
-  initialListeningState?: LearningListeningState | undefined;
   initialReply?: string | undefined;
   language: SyllabusLanguage;
   learningPath: GenerateLearningPathApiData;
-  level: string;
-  moduleId: string;
   moduleTitle: string;
   objective: string;
   stepOrder: number;
@@ -189,12 +185,9 @@ const learningChatCopy = {
 
 export function LearningChat({
   initialParagraph,
-  initialListeningState,
   initialReply,
   language,
   learningPath,
-  level,
-  moduleId,
   moduleTitle,
   objective,
   stepOrder,
@@ -221,9 +214,6 @@ export function LearningChat({
   const [isListening, setIsListening] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
-  const [listeningState, setListeningState] = useState<LearningListeningState | undefined>(
-    initialListeningState,
-  );
   const [playingId, setPlayingId] = useState<number | null>(null);
   const [speechNotice, setSpeechNotice] = useState('');
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -486,20 +476,17 @@ export function LearningChat({
     setSpeechNotice('');
 
     try {
+      const learningPathStepId = learningPath.steps.find((step) => step.order === stepOrder)?.id;
+
+      if (!learningPathStepId) {
+        throw new Error(copy.sendError);
+      }
+
       const response = await fetch('/api/learning/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          module_id: moduleId,
-          level,
-          topic_scope: learningPath.topic_scope,
-          current_step: stepOrder,
-          learning_path: learningPath,
-          messages: nextMessages.map((message) => ({
-            role: message.role === 'ai' ? 'assistant' : 'user',
-            content: message.text,
-          })),
-          ...(listeningState ? { listening_state: listeningState } : {}),
+          learning_path_step_id: learningPathStepId,
           user_text: trimmedAnswer,
         }),
       });
@@ -532,7 +519,6 @@ export function LearningChat({
 
         return [...current, ...additions];
       });
-      setListeningState(responseData.listening_state);
     } catch (error) {
       setSpeechNotice(error instanceof Error ? error.message : copy.sendError);
     } finally {

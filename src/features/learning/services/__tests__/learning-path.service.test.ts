@@ -45,29 +45,40 @@ describe('generateLearningPath', () => {
     expect(result.items[0]?.id).toBe('path-1');
   });
 
-  it('posts module and assessment level to learning generate endpoint', async () => {
+  it('posts module id to learning generate endpoint', async () => {
     process.env.NEXT_PUBLIC_API_URL = 'https://api.example.com/api';
     const fetchMock = jest.fn().mockResolvedValueOnce({
       ok: true,
       json: async () => ({
         success: true,
         data: {
+          id: 'lp-7f9a1c2d3e4b5a60',
           language: 'english',
           module_id: 'mod-eng-ix-01-01',
           level: 'A1',
           topic_scope: 'Greetings and introductions',
           steps: [
             {
+              id: 'lp-7f9a1c2d3e4b5a60-step-2',
               order: 2,
+              activity: 'practice',
               title: 'Practice introductions',
-              instruction: 'Introduce yourself in three short sentences.',
-              type: 'practice',
+              description: 'Introduce yourself in three short sentences.',
+              required_time: 12,
+              topic_scope: 'self-introduction',
+              target: ['simple present tense'],
+              progress: 20,
             },
             {
+              id: 'lp-7f9a1c2d3e4b5a60-step-1',
               order: 1,
+              activity: 'speaking',
               title: 'Understand greetings',
-              instruction: 'Read common greetings and when to use them.',
-              type: 'explanation',
+              description: 'Read common greetings and when to use them.',
+              required_time: 10,
+              topic_scope: 'greetings',
+              target: ['subject pronouns'],
+              progress: 0,
             },
           ],
           total_steps: 2,
@@ -100,6 +111,10 @@ describe('generateLearningPath', () => {
       description: 'Introduce yourself in three short sentences.',
       focus: 'practice',
       type: 'practice',
+      requiredTime: 12,
+      topicScope: 'self-introduction',
+      target: ['simple present tense'],
+      progress: 20,
     });
     expect(fetchMock).toHaveBeenCalledWith(
       new URL('https://api.example.com/api/learning/generate'),
@@ -110,7 +125,7 @@ describe('generateLearningPath', () => {
           'Content-Type': 'application/json',
           Authorization: 'Bearer access-token',
         },
-        body: JSON.stringify({ module_id: 'mod-eng-ix-01-01', level: 'A1' }),
+        body: JSON.stringify({ module_id: 'mod-eng-ix-01-01' }),
       },
     );
   });
@@ -133,7 +148,7 @@ describe('generateLearningPath', () => {
     ).rejects.toThrow('invalid request body');
   });
 
-  it('posts learning path payload when starting a learning chat session', async () => {
+  it('posts learning path step id when starting a learning chat session', async () => {
     process.env.NEXT_PUBLIC_API_URL = 'https://api.example.com/api';
     const fetchMock = jest.fn().mockResolvedValueOnce({
       ok: true,
@@ -175,7 +190,7 @@ describe('generateLearningPath', () => {
         totalSteps: 1,
         items: [
           {
-            id: 'path-1',
+            id: 'lp-7f9a1c2d3e4b5a60-step-1',
             order: 1,
             title: 'Understand greetings',
             instruction: 'Read common greetings and when to use them.',
@@ -183,6 +198,11 @@ describe('generateLearningPath', () => {
             objective: 'Read common greetings and when to use them.',
             focus: 'explanation',
             type: 'explanation',
+            activity: 'explanation',
+            requiredTime: 10,
+            topicScope: 'greetings',
+            target: ['subject pronouns'],
+            progress: 0,
           },
         ],
       },
@@ -194,37 +214,17 @@ describe('generateLearningPath', () => {
       paragraph: 'This is a short listening paragraph.',
       question_number: 1,
     });
-    expect(fetchMock).toHaveBeenCalledWith(
-      new URL('https://api.example.com/api/learning/start-chat'),
-      {
-        method: 'POST',
-        cache: 'no-store',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer access-token',
-        },
-        body: JSON.stringify({
-          module_id: 'mod-eng-ix-01-01',
-          level: 'A1',
-          current_step: 1,
-          learning_path: {
-            language: 'english',
-            module_id: 'mod-eng-ix-01-01',
-            level: 'A1',
-            topic_scope: 'Greetings and introductions',
-            steps: [
-              {
-                order: 1,
-                title: 'Understand greetings',
-                instruction: 'Read common greetings and when to use them.',
-                type: 'explanation',
-              },
-            ],
-            total_steps: 1,
-          },
-        }),
+    expect(fetchMock).toHaveBeenCalledWith(new URL('https://api.example.com/api/learning/start'), {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer access-token',
       },
-    );
+      body: JSON.stringify({
+        learning_path_step_id: 'lp-7f9a1c2d3e4b5a60-step-1',
+      }),
+    });
   });
 
   it('throws backend message when learning start chat returns an error payload', async () => {
@@ -244,7 +244,16 @@ describe('generateLearningPath', () => {
           moduleId: 'mod-eng-ix-01-01',
           level: 'A1',
           summary: 'Greetings and introductions',
-          items: [],
+          items: [
+            {
+              id: 'lp-7f9a1c2d3e4b5a60-step-1',
+              order: 1,
+              title: 'Understand greetings',
+              description: 'Read common greetings and when to use them.',
+              objective: 'Read common greetings and when to use them.',
+              focus: 'explanation',
+            },
+          ],
         },
       }),
     ).rejects.toThrow('invalid request body');

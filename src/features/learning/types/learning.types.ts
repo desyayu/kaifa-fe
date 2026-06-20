@@ -7,9 +7,15 @@ export interface LearningPathItem {
   objective: string;
   focus: string;
   type?: string;
+  activity?: string;
+  requiredTime?: number;
+  topicScope?: string;
+  target?: string[];
+  progress?: number;
 }
 
 export interface LearningPath {
+  id?: string;
   level: string;
   score?: number;
   summary: string;
@@ -25,13 +31,19 @@ export interface GenerateLearningPathOptions {
 }
 
 export interface GenerateLearningPathApiStep {
+  id: string;
   order: number;
+  activity: string;
   title: string;
-  instruction: string;
-  type: string;
+  description: string;
+  required_time: number;
+  topic_scope: string;
+  target: string[];
+  progress: number;
 }
 
 export interface GenerateLearningPathApiData {
+  id: string;
   language: string;
   module_id: string;
   level: string;
