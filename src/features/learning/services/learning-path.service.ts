@@ -209,20 +209,22 @@ export async function startLearningChat(
     return createFallbackStartChat(params);
   }
 
+  const step = params.learningPath.items.find((item) => item.order === params.currentStep);
+  const learningPathStepId = step?.id;
+
+  if (!learningPathStepId) {
+    throw new Error('Gagal membuka sesi belajar');
+  }
+
   const authHeaders = await getAuthHeaders();
-  const response = await fetch(createApiUrl('learning/start-chat', apiUrl), {
+  const response = await fetch(createApiUrl('learning/start', apiUrl), {
     method: 'POST',
     cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
       ...(authHeaders ?? {}),
     },
-    body: JSON.stringify({
-      module_id: params.moduleId,
-      level: params.level,
-      current_step: params.currentStep,
-      learning_path: serializeLearningPathForApi(params.learningPath),
-    }),
+    body: JSON.stringify({ learning_path_step_id: learningPathStepId }),
   });
 
   if (!response.ok) {
