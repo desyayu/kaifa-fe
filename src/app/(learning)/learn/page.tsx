@@ -191,12 +191,9 @@ export default async function LearnPage({
 
             <LearningChat
               initialParagraph={chatSession?.paragraph ?? chatSession?.listening_state?.paragraph}
-              initialListeningState={chatSession?.listening_state}
               initialReply={chatSession?.reply}
               language={pageLanguage}
               learningPath={chatLearningPath}
-              level={chatLearningPath.level}
-              moduleId={selectedModule.item_id}
               moduleTitle={selectedModule.module_title}
               objective={selectedPath.objective}
               stepOrder={selectedPath.order}

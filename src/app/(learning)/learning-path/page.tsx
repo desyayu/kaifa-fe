@@ -26,7 +26,6 @@ const learningPathCopy = {
     },
     sequenceHint: 'Follow the sessions in order so your skills grow step by step.',
     targetLabel: 'Target',
-    progressLabel: 'Progress',
     timeLabel: 'min',
     topicLabel: 'Topic',
     startAction: 'Start',
@@ -47,7 +46,6 @@ const learningPathCopy = {
     },
     sequenceHint: 'اتبع الجلسات بالترتيب حتى تتطور مهاراتك خطوة بخطوة.',
     targetLabel: 'الهدف',
-    progressLabel: 'التقدم',
     timeLabel: 'دقيقة',
     topicLabel: 'الموضوع',
     startAction: 'ابدأ',
@@ -70,7 +68,6 @@ const learningPathCopy = {
     };
     sequenceHint: string;
     targetLabel: string;
-    progressLabel: string;
     timeLabel: string;
     topicLabel: string;
     startAction: string;
@@ -225,7 +222,6 @@ export default async function LearningPathPage({
               <div className="relative space-y-4 before:absolute before:top-10 before:bottom-10 before:left-6 before:w-1 before:rounded-full before:bg-[#dfcda9] sm:before:left-8">
                 {learningPath.items.map((item) => {
                   const learnHref = `/learn?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}&level=${encodeURIComponent(learningPath.level)}&path=${item.id}`;
-                  const progress = Math.min(Math.max(item.progress ?? 0, 0), 100);
                   const targets = item.target?.length ? item.target : [item.objective];
 
                   return (
@@ -267,18 +263,6 @@ export default async function LearningPathPage({
                               {target}
                             </span>
                           ))}
-                        </div>
-                        <div className="mt-4 max-w-sm">
-                          <div className="mb-1 flex items-center justify-between text-[10px] font-black tracking-[0.12em] text-[#75644f] uppercase">
-                            <span>{copy.progressLabel}</span>
-                            <span>{progress}%</span>
-                          </div>
-                          <div className="h-2 rounded-full bg-[#ead8b7]">
-                            <div
-                              className="h-full rounded-full bg-[#2f6a43]"
-                              style={{ width: `${progress}%` }}
-                            />
-                          </div>
                         </div>
                       </div>
                       <Link

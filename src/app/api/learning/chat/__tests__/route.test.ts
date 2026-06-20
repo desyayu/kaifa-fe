@@ -34,28 +34,6 @@ function createRequest(body: unknown, token = 'access-token') {
   } as Parameters<typeof POST>[0];
 }
 
-const learningPath = {
-  id: 'lp-7f9a1c2d3e4b5a60',
-  language: 'english',
-  module_id: 'mod-eng-ix-01-01',
-  level: 'A1',
-  topic_scope: 'Introducing yourself',
-  steps: [
-    {
-      id: 'lp-7f9a1c2d3e4b5a60-step-1',
-      order: 1,
-      activity: 'speaking',
-      title: 'Introduce yourself',
-      description: 'Say your name and greeting.',
-      required_time: 10,
-      topic_scope: 'greetings and self-introduction',
-      target: ['simple present tense', 'subject pronouns'],
-      progress: 0,
-    },
-  ],
-  total_steps: 1,
-};
-
 describe('POST /api/learning/chat', () => {
   const originalApiUrl = process.env.NEXT_PUBLIC_API_URL;
 
@@ -91,19 +69,7 @@ describe('POST /api/learning/chat', () => {
     global.fetch = fetchMock as typeof fetch;
 
     const body = {
-      module_id: 'mod-eng-ix-01-01',
-      level: 'A1',
-      topic_scope: 'Introducing yourself',
-      current_step: 1,
-      learning_path: learningPath,
-      messages: [{ role: 'user', content: 'I am Ahmad.' }],
-      listening_state: {
-        phase: 'asking',
-        material_type: 'listening',
-        paragraph: 'Short paragraph',
-        questions_asked: 1,
-        answers: [],
-      },
+      learning_path_step_id: 'lp-7f9a1c2d3e4b5a60-step-1',
       user_text: 'I am Ahmad.',
     };
 
@@ -148,12 +114,7 @@ describe('POST /api/learning/chat', () => {
 
     const response = await POST(
       createRequest({
-        module_id: 'mod-eng-ix-01-01',
-        level: 'A1',
-        topic_scope: 'Introducing yourself',
-        current_step: 1,
-        learning_path: learningPath,
-        messages: [],
+        learning_path_step_id: 'lp-7f9a1c2d3e4b5a60-step-1',
         user_text: 'Hello',
       }),
     );
