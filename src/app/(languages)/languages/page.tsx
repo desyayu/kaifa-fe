@@ -22,9 +22,9 @@ const languages = [
     badge: 'AR',
     greeting: 'مرحبا',
     description: 'Mulai memahami kosakata dan percakapan bahasa Arab.',
-    color: 'bg-[#f2b84b]',
-    hoverColor: 'group-hover:bg-[#e8aa38]',
-    shadow: 'shadow-[0_7px_0_#c88a27]',
+    color: 'bg-[#2f6a43]',
+    hoverColor: 'group-hover:bg-[#285a39]',
+    shadow: 'shadow-[0_7px_0_#245234]',
     icon: 'ع',
   },
 ];

@@ -200,7 +200,7 @@ export default async function ModulesPage({
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <span className="grid size-11 place-items-center rounded-2xl bg-[#f2b84b] text-lg font-black text-[#49321d]">
+                          <span className="grid size-11 place-items-center rounded-2xl bg-[#7154b7] text-lg font-black text-white">
                             {index + 1}
                           </span>
                           <span className="rounded-xl bg-[#f4ead6] px-2.5 py-1.5 text-xs font-black text-[#49321d]">
