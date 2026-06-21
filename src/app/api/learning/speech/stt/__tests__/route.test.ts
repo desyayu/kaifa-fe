@@ -37,6 +37,7 @@ function createRequest(audioBlob: Blob | null, token = 'access-token') {
     cookies: {
       get: (name: string) => (name === 'auth-token' && token ? { value: token } : undefined),
     },
+    nextUrl: new URL('https://kaifa.test/api/learning/speech/stt?module_id=mod-eng-ix-01-01'),
   } as Parameters<typeof POST>[0];
 }
 
@@ -75,7 +76,7 @@ describe('POST /api/learning/speech/stt', () => {
     });
     expect(response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledWith(
-      new URL('https://api.example.com/api/learning/speech/stt'),
+      new URL('https://api.example.com/api/learning/speech/stt?module_id=mod-eng-ix-01-01'),
       {
         method: 'POST',
         cache: 'no-store',

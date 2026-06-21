@@ -11,6 +11,7 @@ interface SpeechToTextResponse {
 }
 
 export async function POST(request: NextRequest) {
+  const moduleId = request.nextUrl.searchParams.get('module_id')?.trim();
   const audioBlob = await request.blob().catch(() => null);
 
   if (!audioBlob?.size) {
@@ -28,7 +29,9 @@ export async function POST(request: NextRequest) {
 
   const { response: apiResponse, tokens } = await fetchWithAuthRefresh({
     apiBaseUrl,
-    endpoint: 'assessment/speech/stt',
+    endpoint: moduleId
+      ? `assessment/speech/stt?${new URLSearchParams({ module_id: moduleId })}`
+      : 'assessment/speech/stt',
     request,
     init: {
       method: 'POST',
