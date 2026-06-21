@@ -129,10 +129,7 @@ export default async function LearningPathPage({
       : '/grade';
 
   return (
-    <main
-      dir={pageLanguage === 'arabic' ? 'rtl' : 'ltr'}
-      className="relative min-h-dvh overflow-x-hidden bg-[#f4dfbd] px-3 py-4 text-[#2f2518] sm:px-6 sm:py-8"
-    >
+    <main className="relative min-h-dvh overflow-x-hidden bg-[#f4dfbd] px-3 py-4 text-[#2f2518] sm:px-6 sm:py-8">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_14%_12%,rgba(255,255,255,0.8),transparent_26%),radial-gradient(circle_at_90%_82%,rgba(82,130,91,0.25),transparent_30%),linear-gradient(145deg,rgba(255,249,226,0.65),rgba(226,183,119,0.3))]" />
       <div className="pointer-events-none absolute -top-24 -right-20 size-64 rounded-full border-[28px] border-[#e6bd72]/45 sm:size-80" />
       <div className="pointer-events-none absolute -bottom-28 -left-24 size-72 rounded-full border-[34px] border-[#7aab83]/30 sm:size-96" />
@@ -143,7 +140,7 @@ export default async function LearningPathPage({
             href={gradeHref}
             className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-[#fff6df] px-4 py-2.5 text-sm font-black text-[#49321d] shadow-[0_5px_0_#d3aa70] ring-1 ring-[#e8c890] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none"
           >
-            <span aria-hidden="true">{pageLanguage === 'arabic' ? '→' : '←'}</span>
+            <span aria-hidden="true">←</span>
             {copy.backToAssessment}
           </Link>
           <span className="rounded-2xl bg-[#fff6df] px-4 py-2.5 text-xs font-black text-[#49321d] ring-1 ring-[#e8c890]">

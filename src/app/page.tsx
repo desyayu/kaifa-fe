@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { LoginForm } from '@/features/auth/components/login-form';
 
 export const metadata: Metadata = {
@@ -46,8 +47,14 @@ export default function HomePage() {
           <div className="px-4 py-6 min-[380px]:px-5 min-[380px]:py-8 sm:px-10 sm:py-12 lg:px-14">
             <div className="mx-auto max-w-md">
               <div className="mb-6 text-center sm:mb-8 lg:text-left">
-                <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-[#2f6a43] text-xl font-black text-[#fff6df] shadow-[0_6px_0_#245234] sm:mb-5 sm:size-16 sm:text-2xl lg:mx-0">
-                  K
+                <div className="mx-auto mb-4 size-14 overflow-hidden rounded-2xl shadow-[0_10px_24px_rgba(47,106,67,0.24),0_2px_6px_rgba(47,37,24,0.16)] sm:mb-5 sm:size-16 lg:mx-0">
+                  <Image
+                    src="/images/logo_kaifa.jpeg"
+                    alt="Kaifa"
+                    width={1600}
+                    height={1600}
+                    className="size-full object-cover"
+                  />
                 </div>
                 <p className="text-xs font-black tracking-[0.16em] text-[#7b62bd] uppercase sm:text-sm sm:tracking-[0.18em]">
                   Assalamu&apos;alaykum

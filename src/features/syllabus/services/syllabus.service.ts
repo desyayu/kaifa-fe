@@ -102,6 +102,36 @@ function readFirstRecords(...values: unknown[]) {
   return [];
 }
 
+function readTopLevelRecords(value: unknown): ApiRecord[] {
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => readTopLevelRecords(item));
+  }
+
+  if (isRecord(value)) {
+    if (Array.isArray(value.data)) {
+      return readTopLevelRecords(value.data);
+    }
+
+    return [value];
+  }
+
+  return [];
+}
+
+function readSyllabusRecords(data: unknown) {
+  const records = readTopLevelRecords(data);
+
+  if (records.length > 0) {
+    return records;
+  }
+
+  if (!isRecord(data)) {
+    return [];
+  }
+
+  return readFirstRecords(data.syllabi, data.syllabus, data.catalogs, data.items);
+}
+
 function normalizeLanguage(
   value: string | undefined,
   fallback: SyllabusLanguage,
@@ -273,7 +303,7 @@ function normalizeApiModules(modules: ApiRecord[], syllabusId: string): Syllabus
     });
 }
 
-function normalizeApiSyllabus(data: unknown, requestedLanguage: SyllabusLanguage): SyllabusCatalog {
+function normalizeApiSyllabusEntry(data: unknown, requestedLanguage: SyllabusLanguage) {
   const { syllabus, modules } = getSyllabusRecord(data);
 
   if (!syllabus) {
@@ -301,13 +331,34 @@ function normalizeApiSyllabus(data: unknown, requestedLanguage: SyllabusLanguage
     subject: languageSubjects[language],
     language,
     curriculum: `${languageSubjects[language]} CEFR`,
-    units: [
-      {
-        unit_id: syllabusId,
-        unit_title: title,
-        items: normalizeApiModules(modules, syllabusId),
-      },
-    ],
+    unit: {
+      unit_id: syllabusId,
+      unit_title: title,
+      items: normalizeApiModules(modules, syllabusId),
+    },
+  };
+}
+
+function normalizeApiSyllabus(data: unknown, requestedLanguage: SyllabusLanguage): SyllabusCatalog {
+  const records = readSyllabusRecords(data);
+  const entries = (records.length > 0 ? records : [data]).map((record) =>
+    normalizeApiSyllabusEntry(record, requestedLanguage),
+  );
+  const primaryEntry = entries[0];
+
+  if (!primaryEntry) {
+    throw new Error('Format data silabus tidak valid');
+  }
+
+  return {
+    id: primaryEntry.id,
+    grade: primaryEntry.grade,
+    level: primaryEntry.level,
+    cefr: primaryEntry.cefr,
+    subject: primaryEntry.subject,
+    language: primaryEntry.language,
+    curriculum: primaryEntry.curriculum,
+    units: entries.map((entry) => entry.unit),
   };
 }
 
@@ -398,21 +449,36 @@ export async function getSyllabus({
     const catalog = normalizeApiSyllabus(payload.data, language);
 
     try {
-      const modules = await getSyllabusModules({
-        syllabusId: catalog.id,
-        language: catalog.language,
-      });
+      const units = await Promise.all(
+        catalog.units.map(async (unit) => {
+          const shouldFetchModules = catalog.units.length === 1 || unit.items.length === 0;
 
-      if (modules.length > 0 || catalog.units[0]?.items.length === 0) {
-        return {
-          ...catalog,
-          units: catalog.units.map((unit) =>
-            unit.unit_id === catalog.id ? { ...unit, items: modules } : unit,
-          ),
-        };
-      }
+          if (!shouldFetchModules) {
+            return unit;
+          }
+
+          try {
+            const modules = await getSyllabusModules({
+              syllabusId: unit.unit_id,
+              language: catalog.language,
+            });
+
+            if (modules.length > 0 || unit.items.length === 0) {
+              return { ...unit, items: modules };
+            }
+          } catch (error) {
+            if (unit.items.length === 0) {
+              throw error;
+            }
+          }
+
+          return unit;
+        }),
+      );
+
+      return { ...catalog, units };
     } catch (error) {
-      if (catalog.units[0]?.items.length === 0) {
+      if (catalog.units.some((unit) => unit.items.length === 0)) {
         throw error;
       }
     }

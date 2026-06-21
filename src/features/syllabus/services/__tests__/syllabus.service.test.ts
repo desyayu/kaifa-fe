@@ -277,6 +277,85 @@ describe('getSyllabus', () => {
     });
   });
 
+  it('normalizes multiple API syllabi as separate units', async () => {
+    process.env.SYLLABUS_API_URL = 'https://api.example.com/api';
+    const fetchMock = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: [
+          {
+            id: 'syl-eng-ix-01',
+            language: 'english',
+            title: 'Unit 1 - Personal Identity',
+            class: 'IX',
+            level: ['A2', 'B1'],
+            modules: [{ id: 'mod-1', title: 'Introducing Yourself', status: 'available' }],
+          },
+          {
+            id: 'syl-eng-ix-02',
+            language: 'english',
+            title: 'Unit 2 - School Life',
+            class: 'IX',
+            level: ['A2', 'B1'],
+            modules: [{ id: 'mod-2', title: 'School Environment', status: 'available' }],
+          },
+          {
+            id: 'syl-eng-ix-03',
+            language: 'english',
+            title: 'Unit 3 - Daily Life',
+            class: 'IX',
+            level: ['A2', 'B1'],
+            modules: [{ id: 'mod-3', title: 'Daily Activities', status: 'available' }],
+          },
+        ],
+      }),
+    });
+    global.fetch = fetchMock;
+
+    const result = await getSyllabus({ language: 'english' });
+
+    expect(result?.units).toEqual([
+      {
+        unit_id: 'syl-eng-ix-01',
+        unit_title: 'Unit 1 - Personal Identity',
+        items: [
+          {
+            item_id: 'mod-1',
+            module_title: 'Introducing Yourself',
+            status: 'available',
+            topics: [],
+          },
+        ],
+      },
+      {
+        unit_id: 'syl-eng-ix-02',
+        unit_title: 'Unit 2 - School Life',
+        items: [
+          {
+            item_id: 'mod-2',
+            module_title: 'School Environment',
+            status: 'available',
+            topics: [],
+          },
+        ],
+      },
+      {
+        unit_id: 'syl-eng-ix-03',
+        unit_title: 'Unit 3 - Daily Life',
+        items: [
+          {
+            item_id: 'mod-3',
+            module_title: 'Daily Activities',
+            status: 'available',
+            topics: [],
+          },
+        ],
+      },
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('fetches modules from syllabus modules endpoint', async () => {
     process.env.SYLLABUS_API_URL = 'https://api.example.com/api';
     const fetchMock = jest.fn().mockResolvedValueOnce({

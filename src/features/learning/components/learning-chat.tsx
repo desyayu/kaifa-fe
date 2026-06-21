@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import type {
   GenerateLearningPathApiData,
   SendLearningChatResponse,
@@ -369,12 +370,15 @@ export function LearningChat({
     let response: Response;
 
     try {
-      response = await fetch('/api/learning/speech/stt', {
-        method: 'POST',
-        headers: { 'Content-Type': 'audio/webm' },
-        body: audioBlob,
-        signal: controller.signal,
-      });
+      response = await fetch(
+        `/api/learning/speech/stt?${new URLSearchParams({ module_id: learningPath.module_id })}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'audio/webm' },
+          body: audioBlob,
+          signal: controller.signal,
+        },
+      );
     } catch (error) {
       if (controller.signal.aborted) {
         throw new Error(copy.speechTimeout);
@@ -531,9 +535,14 @@ export function LearningChat({
       <header className="shrink-0 border-b border-[#ead8b7] bg-white/60 px-4 py-3 sm:px-6 sm:py-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="relative grid size-11 shrink-0 place-items-center rounded-2xl bg-[#2f6a43] text-xs font-black text-white shadow-[0_4px_0_#245234]">
-              AI
-              <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-[#fff9e9] bg-[#f2b84b]" />
+            <div className="relative size-11 shrink-0 overflow-hidden rounded-2xl">
+              <Image
+                src="/images/icon_ai.png"
+                alt="AI"
+                width={124}
+                height={124}
+                className="size-full object-cover"
+              />
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-black">{copy.partnerName}</p>
@@ -561,8 +570,14 @@ export function LearningChat({
             className={`flex gap-2.5 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             {message.role === 'ai' && (
-              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#2f6a43] text-[10px] font-black text-white">
-                AI
+              <span className="relative size-8 shrink-0 overflow-hidden rounded-xl bg-[#2f6a43]">
+                <Image
+                  src="/images/icon_ai.png"
+                  alt="AI"
+                  width={124}
+                  height={124}
+                  className="size-full object-cover"
+                />
               </span>
             )}
             <div
@@ -590,8 +605,14 @@ export function LearningChat({
 
         {isThinking && (
           <div className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-xl bg-[#2f6a43] text-[10px] font-black text-white">
-              AI
+            <span className="relative size-8 shrink-0 overflow-hidden rounded-xl bg-[#2f6a43]">
+              <Image
+                src="/images/icon_ai.png"
+                alt="AI"
+                width={124}
+                height={124}
+                className="size-full object-cover"
+              />
             </span>
             <span className="flex gap-1 rounded-2xl border border-[#ead8b7] bg-white px-4 py-3">
               {[0, 1, 2].map((dot) => (

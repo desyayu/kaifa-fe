@@ -118,10 +118,7 @@ export default async function LearnPage({
       : '/learning-path';
 
   return (
-    <main
-      dir={pageLanguage === 'arabic' ? 'rtl' : 'ltr'}
-      className="relative h-dvh overflow-hidden bg-[#f4dfbd] px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-[#2f2518] sm:px-6 sm:py-6 lg:py-8"
-    >
+    <main className="relative h-dvh overflow-hidden bg-[#f4dfbd] px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-[#2f2518] sm:px-6 sm:py-6 lg:py-8">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_14%_12%,rgba(255,255,255,0.75),transparent_26%),radial-gradient(circle_at_90%_82%,rgba(82,130,91,0.22),transparent_30%),linear-gradient(145deg,rgba(255,249,226,0.6),rgba(226,183,119,0.28))]" />
       <div className="pointer-events-none absolute -top-24 -right-20 size-64 rounded-full border-[28px] border-[#e6bd72]/45 sm:size-80" />
       <div className="pointer-events-none absolute -bottom-28 -left-24 size-72 rounded-full border-[34px] border-[#7aab83]/30 sm:size-96" />
@@ -132,7 +129,7 @@ export default async function LearnPage({
             href={pathHref}
             className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#fff6df] px-3 py-2 text-sm font-black text-[#49321d] shadow-[0_3px_0_#d3aa70] ring-1 ring-[#e8c890] transition hover:-translate-y-0.5 sm:min-h-11 sm:rounded-2xl sm:px-4 sm:shadow-[0_5px_0_#d3aa70]"
           >
-            <span aria-hidden="true">{pageLanguage === 'arabic' ? '→' : '←'}</span>
+            <span aria-hidden="true">←</span>
             <span className="hidden sm:inline">{copy.backToPath}</span>
           </Link>
           <span className="rounded-xl bg-[#fff6df] px-3 py-2 text-[11px] font-black text-[#49321d] ring-1 ring-[#e8c890] sm:rounded-2xl sm:px-4 sm:text-xs">
