@@ -1,7 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
+import {
+  getAuthTokenInitials,
+  getFallbackInitials,
+  subscribeAuthTokenInitials,
+} from '@/features/auth/utils/jwt-profile';
 import type {
   GenerateLearningPathApiData,
   SendLearningChatResponse,
@@ -84,7 +89,7 @@ function PlayIcon({ isPlaying }: { isPlaying: boolean }) {
 const learningChatCopy = {
   english: {
     audioPlayError: 'AI audio could not be played. Please try again.',
-    partnerName: 'Kaifa Learning Partner',
+    partnerName: 'Kaifa',
     focusKept: 'Focus maintained',
     listen: 'Listen',
     playing: 'Playing...',
@@ -120,7 +125,7 @@ const learningChatCopy = {
   },
   arabic: {
     audioPlayError: 'تعذر تشغيل صوت الذكاء الاصطناعي. حاول مرة أخرى.',
-    partnerName: 'شريك التعلم كايفا',
+    partnerName: 'كايفا',
     focusKept: 'التركيز محفوظ',
     listen: 'استمع',
     playing: 'جارٍ التشغيل...',
@@ -217,6 +222,11 @@ export function LearningChat({
   const [isThinking, setIsThinking] = useState(false);
   const [playingId, setPlayingId] = useState<number | null>(null);
   const [speechNotice, setSpeechNotice] = useState('');
+  const userInitials = useSyncExternalStore(
+    subscribeAuthTokenInitials,
+    getAuthTokenInitials,
+    getFallbackInitials,
+  );
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -600,6 +610,11 @@ export function LearningChat({
                 </button>
               )}
             </div>
+            {message.role === 'user' && (
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#f2b84b] text-[10px] font-black text-[#49321d] ring-2 ring-[#fff6df]">
+                {userInitials}
+              </span>
+            )}
           </div>
         ))}
 

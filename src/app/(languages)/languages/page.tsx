@@ -31,7 +31,7 @@ const languages = [
 ];
 
 export const metadata: Metadata = {
-  title: 'Pilih Bahasa - Kaifa',
+  title: 'Pilih Pelajaran - Kaifa',
   description: 'Pilih pembelajaran English atau Arabic di Kaifa.',
 };
 
@@ -52,22 +52,26 @@ export default function LanguagesPage() {
                 Belajar bersama Kaifa
               </span>
               <h1 className="mt-4 max-w-md text-3xl leading-tight font-black tracking-tight sm:text-4xl lg:mt-8 lg:text-6xl lg:leading-[0.95]">
-                Bahasa mana yang ingin dipelajari?
+                Mau belajar apa hari ini?
               </h1>
               <p className="mt-3 max-w-sm text-sm leading-6 text-[#fff6df]/80 sm:text-base lg:mt-6 lg:text-lg lg:leading-8">
-                Pilih bahasa favoritmu dan mulai perjalanan belajar bersama AI.
+                {`"Pilih bahasa favoritmu dan mulai perjalanan belajar bersama AI." HR. Ibnu Majah`}
               </p>
             </div>
 
             <div className="relative mt-6 hidden grid-cols-3 gap-3 lg:grid" aria-hidden="true">
-              {['Aa', 'ع', 'AI'].map((item, index) => (
+              {['icon_headphone', 'icon_microphone', 'icon_target'].map((icon) => (
                 <div
-                  key={item}
-                  className={`grid aspect-square place-items-center rounded-3xl text-3xl font-black shadow-[0_7px_0_rgba(24,65,36,0.55)] ${
-                    index === 1 ? 'bg-[#f2b84b] text-[#49321d]' : 'bg-[#fff6df] text-[#2f6a43]'
-                  }`}
+                  key={icon}
+                  className="overflow-hidden rounded-3xl bg-[#fff6df] shadow-[0_12px_28px_rgba(24,65,36,0.28),0_3px_8px_rgba(24,65,36,0.18)]"
                 >
-                  {item}
+                  <Image
+                    src={`/images/${icon}.png`}
+                    alt=""
+                    width={1254}
+                    height={1254}
+                    className="size-full object-cover"
+                  />
                 </div>
               ))}
             </div>
@@ -92,13 +96,13 @@ export default function LanguagesPage() {
 
               <div className="mb-6">
                 <p className="text-xs font-black tracking-[0.16em] text-[#7b62bd] uppercase sm:text-sm sm:tracking-[0.18em]">
-                  Pilih bahasa
+                  Pilih Pelajaran
                 </p>
                 <h2 className="mt-2 text-3xl font-black tracking-tight text-[#2f2518] sm:text-4xl">
                   Mulai belajar
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-[#75644f]">
-                  Setiap bahasa punya materi interaktif yang siap menemani proses belajarmu.
+                  Setiap pelajaran punya materi interaktif yang siap menemani proses belajarmu.
                 </p>
               </div>
 
@@ -155,7 +159,7 @@ export default function LanguagesPage() {
               </div>
 
               <p className="mt-7 text-center text-xs leading-5 text-[#8b765a]">
-                Kamu dapat mengganti bahasa belajar kapan saja.
+                Kamu dapat mengganti pelajaran belajar kapan saja.
               </p>
             </div>
           </div>

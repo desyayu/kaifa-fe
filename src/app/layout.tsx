@@ -8,7 +8,7 @@ const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin']
 
 export const metadata: Metadata = {
   title: { default: 'Kaifa', template: '%s - Kaifa' },
-  description: 'Platform pembelajaran bahasa berbasis AI oleh Kaifa',
+  description: 'Platform belajar berbasis AI oleh Kaifa',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -1,8 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import {
+  getAuthTokenInitials,
+  getFallbackInitials,
+  subscribeAuthTokenInitials,
+} from '@/features/auth/utils/jwt-profile';
 import type { AssessmentResult } from '@/features/assessment/types/assessment.types';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
@@ -76,7 +81,7 @@ const assessmentQuestions = {
 
 const assessmentChatCopy = {
   english: {
-    partnerName: 'Kaifa Learning Partner',
+    partnerName: 'Kaifa',
     active: 'Active',
     mobileSession: 'Session',
     conversationHint: 'Start the conversation by typing or using the microphone',
@@ -110,7 +115,7 @@ const assessmentChatCopy = {
     progressLabel: 'Assessment progress',
   },
   arabic: {
-    partnerName: 'شريك التعلم كايفا',
+    partnerName: 'كايفا',
     active: 'نشط',
     mobileSession: 'الجلسة',
     conversationHint: 'ابدأ المحادثة بالكتابة أو باستخدام الميكروفون',
@@ -236,6 +241,11 @@ export function AssessmentChat({
   const [playingId, setPlayingId] = useState<number | null>(null);
   const [speechNotice, setSpeechNotice] = useState('');
   const [isSessionOpen, setIsSessionOpen] = useState(false);
+  const userInitials = useSyncExternalStore(
+    subscribeAuthTokenInitials,
+    getAuthTokenInitials,
+    getFallbackInitials,
+  );
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -644,6 +654,11 @@ export function AssessmentChat({
                 </button>
               )}
             </div>
+            {message.role === 'user' && (
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#f2b84b] text-[10px] font-black text-[#49321d] ring-2 ring-[#fff6df]">
+                {userInitials}
+              </span>
+            )}
           </div>
         ))}
 
