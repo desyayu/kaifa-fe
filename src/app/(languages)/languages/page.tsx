@@ -55,7 +55,7 @@ export default function LanguagesPage() {
                 Mau belajar apa hari ini?
               </h1>
               <p className="mt-3 max-w-sm text-sm leading-6 text-[#fff6df]/80 sm:text-base lg:mt-6 lg:text-lg lg:leading-8">
-                {`"Pilih bahasa favoritmu dan mulai perjalanan belajar bersama AI." HR. Ibnu Majah`}
+                {`"Menuntut ilmu itu wajib atas setiap muslim." HR. Ibnu Majah`}
               </p>
             </div>
 
