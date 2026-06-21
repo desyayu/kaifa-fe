@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 
 const languages = [
@@ -76,8 +77,14 @@ export default function LanguagesPage() {
             <div className="mx-auto max-w-md">
               <header className="mb-7 flex items-center justify-between gap-4">
                 <div>
-                  <div className="grid size-12 place-items-center rounded-2xl bg-[#2f6a43] text-lg font-black text-[#fff6df] shadow-[0_5px_0_#245234] sm:size-14 sm:text-xl">
-                    K
+                  <div className="size-12 overflow-hidden rounded-2xl shadow-[0_10px_24px_rgba(47,106,67,0.22),0_2px_6px_rgba(47,37,24,0.14)] sm:size-14">
+                    <Image
+                      src="/images/logo_kaifa.jpeg"
+                      alt="Kaifa"
+                      width={1600}
+                      height={1600}
+                      className="size-full object-cover"
+                    />
                   </div>
                 </div>
                 <LogoutButton />
