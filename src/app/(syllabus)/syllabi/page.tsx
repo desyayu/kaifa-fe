@@ -196,15 +196,7 @@ export default async function SyllabiPage({
                         className="flex flex-col rounded-3xl border border-[#ead8b7] bg-white/70 p-4 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-lg sm:p-5"
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <span
-                            className={`grid size-11 place-items-center rounded-2xl text-lg font-black ${
-                              index % 3 === 1
-                                ? 'bg-[#f2b84b] text-[#49321d]'
-                                : index % 3 === 2
-                                  ? 'bg-[#7154b7] text-white'
-                                  : 'bg-[#2f6a43] text-[#fff6df]'
-                            }`}
-                          >
+                          <span className="grid size-11 place-items-center rounded-2xl bg-[#2f6a43] text-lg font-black text-[#fff6df]">
                             {index + 1}
                           </span>
                           <span className="rounded-xl bg-[#f4ead6] px-2.5 py-1.5 text-xs font-black text-[#49321d]">
