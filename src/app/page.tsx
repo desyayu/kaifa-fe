@@ -23,22 +23,26 @@ export default function HomePage() {
                 Belajar bersama Kaifa
               </span>
               <h1 className="mt-8 text-6xl leading-[0.95] font-black tracking-tight">
-                Belajar bahasa jadi lebih seru.
+                Belajar jadi lebih seru, bareng AI.
               </h1>
               <p className="mt-6 max-w-sm text-lg leading-8 text-[#fff6df]/80">
-                Materi yang sesuai kelas, latihan interaktif, dan pendamping belajar berbasis AI.
+                Materi sesuai jenjang, latihan interaktif, dan pendamping belajar AI.
               </p>
             </div>
 
             <div className="relative mt-12 grid grid-cols-3 gap-3" aria-hidden="true">
-              {['Aa', 'ع', 'AI'].map((item, index) => (
+              {['icon_headphone', 'icon_microphone', 'icon_target'].map((icon) => (
                 <div
-                  key={item}
-                  className={`grid aspect-square place-items-center rounded-3xl text-3xl font-black shadow-[0_7px_0_rgba(24,65,36,0.55)] ${
-                    index === 1 ? 'bg-[#f2b84b] text-[#49321d]' : 'bg-[#fff6df] text-[#2f6a43]'
-                  }`}
+                  key={icon}
+                  className="overflow-hidden rounded-3xl bg-[#fff6df] shadow-[0_12px_28px_rgba(24,65,36,0.28),0_3px_8px_rgba(24,65,36,0.18)]"
                 >
-                  {item}
+                  <Image
+                    src={`/images/${icon}.png`}
+                    alt=""
+                    width={1254}
+                    height={1254}
+                    className="size-full object-cover"
+                  />
                 </div>
               ))}
             </div>
@@ -68,14 +72,6 @@ export default function HomePage() {
               </div>
 
               <LoginForm />
-
-              <p className="mt-5 text-center text-xs leading-5 break-words text-[#8b765a] sm:mt-7">
-                Akun demo: <span className="font-bold">demo@kaifa.id</span>
-                <span className="mx-1.5" aria-hidden="true">
-                  ·
-                </span>
-                Password: <span className="font-bold">password123</span>
-              </p>
             </div>
           </div>
         </section>
