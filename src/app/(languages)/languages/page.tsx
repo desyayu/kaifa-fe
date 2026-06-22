@@ -83,7 +83,7 @@ export default function LanguagesPage() {
                 <div>
                   <div className="size-12 overflow-hidden rounded-2xl shadow-[0_10px_24px_rgba(47,106,67,0.22),0_2px_6px_rgba(47,37,24,0.14)] sm:size-14">
                     <Image
-                      src="/images/logo_kaifa.jpeg"
+                      src="/kaifa.svg"
                       alt="Kaifa"
                       width={1600}
                       height={1600}

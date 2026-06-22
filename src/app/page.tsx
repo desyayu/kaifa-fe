@@ -53,7 +53,7 @@ export default function HomePage() {
               <div className="mb-6 text-center sm:mb-8 lg:text-left">
                 <div className="mx-auto mb-4 size-14 overflow-hidden rounded-2xl shadow-[0_10px_24px_rgba(47,106,67,0.24),0_2px_6px_rgba(47,37,24,0.16)] sm:mb-5 sm:size-16 lg:mx-0">
                   <Image
-                    src="/images/logo_kaifa.jpeg"
+                    src="/kaifa.svg"
                     alt="Kaifa"
                     width={1600}
                     height={1600}
