@@ -60,9 +60,14 @@ export default function HomePage() {
                     className="size-full object-cover"
                   />
                 </div>
-                <p className="text-xs font-black tracking-[0.16em] text-[#7b62bd] uppercase sm:text-sm sm:tracking-[0.18em]">
-                  Assalamu&apos;alaykum
-                </p>
+                <div className="space-y-1 text-[#7b62bd]">
+                  <p className="text-2xl leading-none font-black sm:text-3xl" lang="ar" dir="rtl">
+                    السلام عليكم
+                  </p>
+                  <p className="sm:text-xxs text-[0.68rem] font-black tracking-[0.16em] uppercase sm:tracking-[0.18em]">
+                    Assalamu&apos;alaykum
+                  </p>
+                </div>
                 <h2 className="mt-2 text-3xl font-black tracking-tight text-[#2f2518] sm:text-4xl">
                   Selamat datang
                 </h2>
