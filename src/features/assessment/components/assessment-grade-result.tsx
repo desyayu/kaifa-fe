@@ -2,7 +2,6 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import type { AssessmentResult } from '@/features/assessment/types/assessment.types';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 interface AssessmentGradeResultProps {
@@ -23,6 +22,7 @@ const gradeResultCopy = {
     completedBadge: 'Assessment completed',
     heroTitle: 'MasyaAllah, great work!',
     levelLabel: 'Your level',
+    cefrLevelLabel: 'CEFR level',
     scoreLabel: 'Score',
     summaryLabel: 'Skill summary',
     summaryTitle: 'AI assessment result',
@@ -45,6 +45,7 @@ const gradeResultCopy = {
     completedBadge: 'اكتمل التقييم',
     heroTitle: 'ما شاء الله، عمل رائع!',
     levelLabel: 'مستواك',
+    cefrLevelLabel: 'مستوى CEFR',
     scoreLabel: 'الدرجة',
     summaryLabel: 'ملخص المهارة',
     summaryTitle: 'نتيجة تقييم الذكاء الاصطناعي',
@@ -69,6 +70,7 @@ const gradeResultCopy = {
     completedBadge: string;
     heroTitle: string;
     levelLabel: string;
+    cefrLevelLabel: string;
     scoreLabel: string;
     summaryLabel: string;
     summaryTitle: string;
@@ -88,8 +90,10 @@ const gradeResultCopy = {
 
 const displayedKnownKeys = new Set([
   'areas',
+  'cefr_level',
   'feedback',
   'level',
+  'label',
   'level_label',
   'next_level',
   'next_steps',
@@ -101,6 +105,7 @@ const displayedKnownKeys = new Set([
   'score',
   'strengths',
   'summary',
+  'title',
 ]);
 
 function createAssessmentResultStorageKey(moduleId: string) {
@@ -133,7 +138,7 @@ function isMeaningful(value: unknown) {
   return true;
 }
 
-function readString(result: AssessmentResult | null, keys: string[]) {
+function readString(result: Record<string, unknown> | null, keys: string[]) {
   for (const key of keys) {
     const value = result?.[key];
     if (typeof value === 'string' && value.trim()) return value.trim();
@@ -141,7 +146,7 @@ function readString(result: AssessmentResult | null, keys: string[]) {
   return undefined;
 }
 
-function readNumber(result: AssessmentResult | null, keys: string[]) {
+function readNumber(result: Record<string, unknown> | null, keys: string[]) {
   for (const key of keys) {
     const value = result?.[key];
     if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -152,7 +157,7 @@ function readNumber(result: AssessmentResult | null, keys: string[]) {
   return undefined;
 }
 
-function readStringArray(result: AssessmentResult | null, keys: string[]) {
+function readStringArray(result: Record<string, unknown> | null, keys: string[]) {
   for (const key of keys) {
     const value = result?.[key];
     if (Array.isArray(value)) {
@@ -165,7 +170,7 @@ function readStringArray(result: AssessmentResult | null, keys: string[]) {
   return [];
 }
 
-function readList(result: AssessmentResult | null, keys: string[]) {
+function readList(result: Record<string, unknown> | null, keys: string[]) {
   for (const key of keys) {
     const value = result?.[key];
     if (Array.isArray(value) && value.length > 0) return value;
@@ -259,6 +264,9 @@ export function AssessmentGradeResult({
   }, [storedResult]);
 
   const level = readString(result, ['level']);
+  const cefrLevel = readString(result, ['cefr_level']);
+  const heroLevel = cefrLevel ?? level;
+  const assessmentTitle = readString(result, ['title']);
   const levelLabel = readString(result, ['level_label', 'label']);
   const score = readNumber(result, ['score']);
   const summary = readString(result, ['summary']);
@@ -270,18 +278,18 @@ export function AssessmentGradeResult({
   const recommendations = readList(result, ['recommendations', 'recommendation']);
   const nextSteps = readList(result, ['next_steps', 'nextSteps']);
   const learningPathHref = useMemo(() => {
-    if (!level) {
+    if (!heroLevel) {
       return learningHref;
     }
 
     try {
       const url = new URL(learningHref, 'https://kaifa.local');
-      url.searchParams.set('level', level);
+      url.searchParams.set('level', heroLevel);
       return `${url.pathname}${url.search}`;
     } catch {
       return learningHref;
     }
-  }, [learningHref, level]);
+  }, [learningHref, heroLevel]);
   const extraEntries = useMemo(
     () =>
       Object.entries(result ?? {}).filter(
@@ -290,7 +298,8 @@ export function AssessmentGradeResult({
     [result],
   );
   const hasScore = typeof score === 'number';
-  const hasHeroResult = Boolean(level || levelLabel || hasScore);
+  const hasLevelDetail = Boolean(level || cefrLevel);
+  const hasHeroResult = Boolean(heroLevel || levelLabel || hasScore || hasLevelDetail);
   const normalizedProgress =
     typeof progress === 'number' ? Math.min(Math.max(progress, 0), 100) : undefined;
 
@@ -325,7 +334,7 @@ export function AssessmentGradeResult({
             {copy.completedBadge}
           </span>
           <h1 className="mt-4 text-3xl leading-tight font-black tracking-tight sm:text-5xl">
-            {copy.heroTitle}
+            {assessmentTitle ?? copy.heroTitle}
           </h1>
           {(summary || feedback) && (
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-[#fff6df]/78 sm:text-base">
@@ -338,7 +347,7 @@ export function AssessmentGradeResult({
       <div className="grid gap-7 px-4 py-7 min-[380px]:px-5 sm:px-8 sm:py-10 lg:grid-cols-[0.42fr_0.58fr] lg:gap-10 lg:px-10">
         {hasHeroResult && (
           <div className="flex flex-col items-center justify-center">
-            {(level || levelLabel) && (
+            {(heroLevel || levelLabel) && (
               <div className="relative grid size-56 place-items-center sm:size-64">
                 <div className="absolute inset-5 rotate-[10deg] rounded-[3rem] bg-[#c88a27] shadow-[0_18px_30px_rgba(91,58,24,0.24)]" />
                 <div className="absolute inset-5 -rotate-[10deg] rounded-[3rem] bg-[#f2b84b]" />
@@ -346,11 +355,11 @@ export function AssessmentGradeResult({
                 <div className="absolute inset-9 grid place-items-center rounded-full border-[7px] border-[#fff0bc] bg-[radial-gradient(circle_at_35%_25%,#876ad0,#5c3d9b_72%)] text-center text-white shadow-[inset_0_-9px_0_rgba(46,27,89,0.3),0_7px_0_#a56818]">
                   <div>
                     <span className="block text-[10px] font-black tracking-[0.2em] text-[#eee7ff] uppercase">
-                      {copy.levelLabel}
+                      {cefrLevel ? copy.cefrLevelLabel : copy.levelLabel}
                     </span>
-                    {level && (
+                    {heroLevel && (
                       <span className="mt-1 block text-6xl leading-none font-black sm:text-7xl">
-                        {level}
+                        {heroLevel}
                       </span>
                     )}
                     {levelLabel && (
@@ -374,6 +383,31 @@ export function AssessmentGradeResult({
                 <span className="text-sm font-bold text-[#8b765a]">/ 100</span>
               </div>
             )}
+
+            {hasLevelDetail && (
+              <div className="mt-3 grid w-full max-w-sm grid-cols-2 gap-2 rounded-2xl bg-white/70 p-3 ring-1 ring-[#dfcda9]">
+                {level && (
+                  <div className="flex min-w-0 flex-col items-center justify-center rounded-xl bg-[#f4ead6] px-3 py-2 text-center">
+                    <span className="text-[10px] leading-4 font-black tracking-wider text-[#8b765a] uppercase">
+                      {copy.levelLabel}
+                    </span>
+                    <span className="mt-1 text-sm leading-5 font-black break-words text-[#49321d]">
+                      {level}
+                    </span>
+                  </div>
+                )}
+                {cefrLevel && (
+                  <div className="flex min-w-0 flex-col items-center justify-center rounded-xl bg-[#eef5ec] px-3 py-2 text-center">
+                    <span className="text-[10px] leading-4 font-black tracking-wider text-[#2f6a43] uppercase">
+                      {copy.cefrLevelLabel}
+                    </span>
+                    <span className="mt-1 text-sm leading-5 font-black break-words text-[#2f6a43]">
+                      {cefrLevel}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -384,7 +418,7 @@ export function AssessmentGradeResult({
                 {copy.summaryLabel}
               </p>
               <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
-                {copy.summaryTitle}
+                {assessmentTitle ?? copy.summaryTitle}
               </h2>
               <p className="mt-3 text-sm leading-7 text-[#75644f]">{summary ?? feedback}</p>
             </>

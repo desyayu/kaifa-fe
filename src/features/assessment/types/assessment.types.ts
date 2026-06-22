@@ -1,6 +1,8 @@
 export interface AssessmentResult extends Record<string, unknown> {
+  cefr_level: string;
   level?: string;
   score?: number | string;
+  title?: string;
   summary?: string;
   strengths?: string[];
   areas?: string[];
