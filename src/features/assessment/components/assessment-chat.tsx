@@ -210,6 +210,43 @@ function PlayIcon({ isPlaying }: { isPlaying: boolean }) {
   );
 }
 
+function AiAvatar({ isSpeaking = false }: { isSpeaking?: boolean }) {
+  return (
+    <span className="relative grid size-8 shrink-0 place-items-center overflow-visible">
+      {isSpeaking && (
+        <>
+          <span className="kaifa-voice-ring absolute inset-0 rounded-xl border border-[#7154b7]/60 bg-[#7154b7]/10" />
+          <span className="kaifa-voice-ring kaifa-voice-ring-delayed absolute inset-0 rounded-xl border border-[#2f6a43]/55 bg-[#2f6a43]/10" />
+          <span className="absolute top-1/2 -right-1.5 z-20 flex h-5 -translate-y-1/2 items-center gap-0.5 rounded-full bg-[#fff6df]/90 px-1 shadow-sm ring-1 ring-[#dfcda9]">
+            {[0, 1, 2].map((bar) => (
+              <span
+                key={bar}
+                className="kaifa-voice-bar h-3 w-0.5 rounded-full bg-[#7154b7]"
+                style={{ animationDelay: `${bar * 120}ms` }}
+              />
+            ))}
+          </span>
+        </>
+      )}
+      <span
+        className={`relative z-10 size-8 overflow-hidden rounded-xl bg-[#2f6a43] ${
+          isSpeaking
+            ? 'kaifa-avatar-breathe shadow-[0_0_18px_rgba(113,84,183,0.48)] ring-2 ring-[#f2b84b]'
+            : ''
+        }`}
+      >
+        <Image
+          src="/images/icon_ai.png"
+          alt="AI"
+          width={124}
+          height={124}
+          className="size-full object-cover"
+        />
+      </span>
+    </span>
+  );
+}
+
 export function AssessmentChat({
   activitySteps,
   gradeHref,
@@ -588,17 +625,7 @@ export function AssessmentChat({
             key={message.id}
             className={`flex gap-2.5 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
-            {message.role === 'ai' && (
-              <span className="relative size-8 shrink-0 overflow-hidden rounded-xl bg-[#2f6a43]">
-                <Image
-                  src="/images/icon_ai.png"
-                  alt="AI"
-                  width={124}
-                  height={124}
-                  className="size-full object-cover"
-                />
-              </span>
-            )}
+            {message.role === 'ai' && <AiAvatar isSpeaking={playingId === message.id} />}
             <div
               className={`max-w-[86%] rounded-2xl px-3.5 py-3 text-sm leading-5 shadow-sm sm:max-w-[72%] sm:rounded-3xl sm:px-4 sm:py-3.5 sm:leading-6 ${
                 message.role === 'user'
@@ -629,15 +656,7 @@ export function AssessmentChat({
 
         {isThinking && (
           <div className="flex items-center gap-2.5">
-            <span className="relative size-8 shrink-0 overflow-hidden rounded-xl bg-[#2f6a43]">
-              <Image
-                src="/images/icon_ai.png"
-                alt="AI"
-                width={124}
-                height={124}
-                className="size-full object-cover"
-              />
-            </span>
+            <AiAvatar />
             <span className="flex gap-1 rounded-2xl border border-[#ead8b7] bg-white px-4 py-3">
               {[0, 1, 2].map((dot) => (
                 <span
