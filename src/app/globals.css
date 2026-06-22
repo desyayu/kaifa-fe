@@ -39,3 +39,55 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
+
+@keyframes kaifa-voice-ring {
+  0% {
+    opacity: 0.56;
+    transform: scale(0.82);
+  }
+
+  72%,
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes kaifa-avatar-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes kaifa-voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+
+  45% {
+    transform: scaleY(1);
+  }
+}
+
+.kaifa-voice-ring {
+  animation: kaifa-voice-ring 1.55s ease-out infinite;
+}
+
+.kaifa-voice-ring-delayed {
+  animation-delay: 0.45s;
+}
+
+.kaifa-avatar-breathe {
+  animation: kaifa-avatar-breathe 1.4s ease-in-out infinite;
+}
+
+.kaifa-voice-bar {
+  animation: kaifa-voice-bar 0.72s ease-in-out infinite;
+  transform-origin: center;
+}
