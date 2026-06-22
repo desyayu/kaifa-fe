@@ -39,8 +39,6 @@ interface SpeechToTextResponse {
 }
 
 const preferredAudioMimeTypes = ['audio/webm;codecs=opus', 'audio/webm'];
-const maxRecordingDurationMs = 12_000;
-const speechToTextTimeoutMs = 20_000;
 
 function getSupportedAudioMimeType() {
   return preferredAudioMimeTypes.find((mimeType) => MediaRecorder.isTypeSupported(mimeType));
@@ -233,7 +231,6 @@ export function LearningChat({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const isUnmountingRef = useRef(false);
-  const recordingTimeoutRef = useRef<number | null>(null);
   const isStoppingRecordingRef = useRef(false);
   const recordingMimeTypeRef = useRef('audio/webm');
   const messageIdRef = useRef(initialParagraph ? 3 : 2);
@@ -254,9 +251,6 @@ export function LearningChat({
       if (mediaRecorderRef.current?.state === 'recording') {
         mediaRecorderRef.current.onstop = null;
         mediaRecorderRef.current.stop();
-      }
-      if (recordingTimeoutRef.current) {
-        window.clearTimeout(recordingTimeoutRef.current);
       }
       mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
       audioRef.current?.pause();
@@ -321,13 +315,6 @@ export function LearningChat({
     mediaStreamRef.current = null;
   }
 
-  function clearRecordingTimeout() {
-    if (!recordingTimeoutRef.current) return;
-
-    window.clearTimeout(recordingTimeoutRef.current);
-    recordingTimeoutRef.current = null;
-  }
-
   function stopActiveRecording() {
     if (isStoppingRecordingRef.current) return;
 
@@ -335,7 +322,6 @@ export function LearningChat({
     setIsListening(false);
     setIsTranscribing(true);
     setSpeechNotice('');
-    clearRecordingTimeout();
 
     try {
       if (mediaRecorderRef.current?.state === 'recording') {
@@ -374,30 +360,14 @@ export function LearningChat({
   }
 
   async function transcribeAudio(audioBlob: Blob) {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), speechToTextTimeoutMs);
-
-    let response: Response;
-
-    try {
-      response = await fetch(
-        `/api/learning/speech/stt?${new URLSearchParams({ module_id: learningPath.module_id })}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'audio/webm' },
-          body: audioBlob,
-          signal: controller.signal,
-        },
-      );
-    } catch (error) {
-      if (controller.signal.aborted) {
-        throw new Error(copy.speechTimeout);
-      }
-
-      throw error;
-    } finally {
-      window.clearTimeout(timeoutId);
-    }
+    const response = await fetch(
+      `/api/learning/speech/stt?${new URLSearchParams({ module_id: learningPath.module_id })}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'audio/webm' },
+        body: audioBlob,
+      },
+    );
 
     const payload = (await response.json().catch(() => null)) as SpeechToTextResponse | null;
 
@@ -442,7 +412,6 @@ export function LearningChat({
       };
 
       recorder.onerror = () => {
-        clearRecordingTimeout();
         isStoppingRecordingRef.current = false;
         setSpeechNotice(copy.voiceNotCaptured);
         setIsListening(false);
@@ -458,14 +427,10 @@ export function LearningChat({
       setIsListening(true);
       isStoppingRecordingRef.current = false;
       recorder.start(250);
-      recordingTimeoutRef.current = window.setTimeout(() => {
-        stopActiveRecording();
-      }, maxRecordingDurationMs);
     } catch (error) {
       setIsListening(false);
       setIsTranscribing(false);
       isStoppingRecordingRef.current = false;
-      clearRecordingTimeout();
       stopRecordingStream();
       setSpeechNotice(
         error instanceof DOMException ? copy.microphonePermission : copy.voiceNotCaptured,

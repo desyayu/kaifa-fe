@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AssessmentChat } from '@/features/assessment/components/assessment-chat';
 import { startAssessment } from '@/features/assessment/services/assessment.service';
+import type { StartAssessmentData } from '@/features/assessment/types/assessment.types';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
@@ -17,6 +18,9 @@ const assessmentPageCopy = {
     notFoundTitle: 'Assessment module not found',
     notFoundDescription: 'Select a module first so Kaifa can prepare the right practice session.',
     notFoundAction: 'Select learning module',
+    startErrorTitle: 'Assessment cannot be started',
+    startErrorDescription: 'Please choose a syllabus and module that match your student class.',
+    startErrorAction: 'Back to modules',
     sessionLabel: 'Practice session',
     sessionTitle: 'Practice with AI',
     sessionDescription: 'Answer with confidence. Kaifa will guide you and give feedback.',
@@ -29,6 +33,9 @@ const assessmentPageCopy = {
     notFoundTitle: 'وحدة التقييم غير موجودة',
     notFoundDescription: 'اختر وحدة أولاً حتى تتمكن كايفا من إعداد جلسة التدريب المناسبة.',
     notFoundAction: 'اختر وحدة التعلم',
+    startErrorTitle: 'تعذر بدء التقييم',
+    startErrorDescription: 'يرجى اختيار منهج ووحدة تناسب صف الطالب.',
+    startErrorAction: 'العودة إلى الوحدات',
     sessionLabel: 'جلسة تدريب',
     sessionTitle: 'تدرّب مع الذكاء الاصطناعي',
     sessionDescription: 'أجب بثقة. سترافقك كايفا وتقدم لك ملاحظات.',
@@ -43,6 +50,9 @@ const assessmentPageCopy = {
     notFoundTitle: string;
     notFoundDescription: string;
     notFoundAction: string;
+    startErrorTitle: string;
+    startErrorDescription: string;
+    startErrorAction: string;
     sessionLabel: string;
     sessionTitle: string;
     sessionDescription: string;
@@ -74,6 +84,16 @@ function createActivitySteps(activities: string[] | undefined, fallbackActivitie
   return apiActivities.length > 0 ? apiActivities : fallbackActivities;
 }
 
+function getAssessmentStartErrorMessage(error: unknown, fallbackMessage: string) {
+  if (!(error instanceof Error) || !error.message.trim()) return fallbackMessage;
+
+  if (error.message.toLowerCase().includes('student class does not match syllabus class')) {
+    return fallbackMessage;
+  }
+
+  return error.message;
+}
+
 export default async function AssessmentPage({
   searchParams,
 }: {
@@ -101,9 +121,16 @@ export default async function AssessmentPage({
       ? `/grade?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
       : '/grade';
   const activitySteps = createActivitySteps(selectedModule?.activities, copy.fallbackActivities);
-  const assessment = selectedModule
-    ? await startAssessment({ moduleId: selectedModule.item_id })
-    : null;
+  let assessment: StartAssessmentData | null = null;
+  let assessmentStartError = '';
+
+  if (selectedModule) {
+    try {
+      assessment = await startAssessment({ moduleId: selectedModule.item_id });
+    } catch (error) {
+      assessmentStartError = getAssessmentStartErrorMessage(error, copy.startErrorDescription);
+    }
+  }
 
   return (
     <main className="relative h-dvh overflow-hidden bg-[#f4dfbd] px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-[#2f2518] sm:px-6 sm:py-6 lg:py-8">
@@ -140,6 +167,22 @@ export default async function AssessmentPage({
               className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#7154b7] px-6 py-3 text-sm font-black text-white shadow-[0_6px_0_#52388d]"
             >
               {copy.notFoundAction}
+            </Link>
+          </section>
+        ) : assessmentStartError ? (
+          <section className="rounded-3xl border border-white/60 bg-[#fff9e9] px-5 py-16 text-center shadow-[0_24px_70px_rgba(91,58,24,0.24)] sm:rounded-[2rem]">
+            <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-[#f2b84b] text-2xl font-black text-[#49321d] shadow-[0_6px_0_#c88a27]">
+              !
+            </div>
+            <h1 className="mt-6 text-3xl font-black">{copy.startErrorTitle}</h1>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#75644f]">
+              {assessmentStartError}
+            </p>
+            <Link
+              href={modulesHref}
+              className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#7154b7] px-6 py-3 text-sm font-black text-white shadow-[0_6px_0_#52388d]"
+            >
+              {copy.startErrorAction}
             </Link>
           </section>
         ) : (
