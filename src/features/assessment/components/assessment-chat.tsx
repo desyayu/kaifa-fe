@@ -47,6 +47,7 @@ interface ChatMessage {
 
 const latestAssessmentResultStorageKey = 'kaifa:assessment-result:latest';
 const preferredAudioMimeTypes = ['audio/webm;codecs=opus', 'audio/webm'];
+const speechToTextTimeoutMs = 20_000;
 
 function createAssessmentResultStorageKey(moduleId: string) {
   return `kaifa:assessment-result:${moduleId}`;
@@ -247,6 +248,33 @@ function AiAvatar({ isSpeaking = false }: { isSpeaking?: boolean }) {
   );
 }
 
+function PreparingResultOverlay({ message }: { message: string }) {
+  return (
+    <div className="absolute inset-0 z-40 grid place-items-center bg-[#fff9e9]/88 px-4 text-center backdrop-blur-sm">
+      <div className="w-full max-w-sm rounded-3xl border border-[#ead8b7] bg-[#fff9e9] px-5 py-7 shadow-[0_18px_50px_rgba(91,58,24,0.22)]">
+        <div className="relative mx-auto grid size-32 place-items-center" aria-hidden="true">
+          <span className="kaifa-ai-orbit absolute inset-0 rounded-full border-2 border-dashed border-[#dfcda9]" />
+          <span className="kaifa-ai-pulse absolute inset-5 rounded-full bg-[#f2b84b]/25" />
+          <div className="kaifa-ai-float relative">
+            <div className="mx-auto h-6 w-1 rounded-full bg-[#49321d]" />
+            <div className="mx-auto size-4 rounded-full bg-[#f2b84b]" />
+            <div className="mt-1 w-24 rounded-[1.25rem] border-4 border-[#49321d] bg-[#2f6a43] p-2 shadow-[0_6px_0_#245234]">
+              <div className="rounded-xl bg-[#fff6df] px-2 py-3">
+                <div className="flex items-center justify-center gap-2.5">
+                  <span className="kaifa-ai-eye size-3 rounded-full bg-[#49321d]" />
+                  <span className="kaifa-ai-eye kaifa-ai-eye-delayed size-3 rounded-full bg-[#49321d]" />
+                </div>
+                <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-[#f2b84b]" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <p className="mt-4 text-xl leading-tight font-black text-[#2f2518]">{message}</p>
+      </div>
+    </div>
+  );
+}
+
 export function AssessmentChat({
   activitySteps,
   gradeHref,
@@ -300,6 +328,8 @@ export function AssessmentChat({
   }, [messages, isThinking]);
 
   useEffect(() => {
+    isUnmountingRef.current = false;
+
     return () => {
       isUnmountingRef.current = true;
       if (mediaRecorderRef.current?.state === 'recording') {
@@ -425,22 +455,36 @@ export function AssessmentChat({
   }
 
   async function transcribeAudio(audioBlob: Blob) {
-    const response = await fetch(
-      `/api/assessment/speech/stt?${new URLSearchParams({ module_id: moduleId })}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'audio/webm' },
-        body: audioBlob,
-      },
-    );
+    const abortController = new AbortController();
+    const timeoutId = window.setTimeout(() => abortController.abort(), speechToTextTimeoutMs);
 
-    const payload = (await response.json().catch(() => null)) as SpeechToTextResponse | null;
+    try {
+      const response = await fetch(
+        `/api/assessment/speech/stt?${new URLSearchParams({ module_id: moduleId })}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'audio/webm' },
+          body: audioBlob,
+          signal: abortController.signal,
+        },
+      );
 
-    if (!response.ok || !payload?.success || !payload.data?.text?.trim()) {
-      throw new Error(payload?.message ?? copy.voiceNotCaptured);
+      const payload = (await response.json().catch(() => null)) as SpeechToTextResponse | null;
+
+      if (!response.ok || !payload?.success || !payload.data?.text?.trim()) {
+        throw new Error(payload?.message ?? copy.voiceNotCaptured);
+      }
+
+      return payload.data.text.trim();
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw new Error(copy.speechTimeout);
+      }
+
+      throw error;
+    } finally {
+      window.clearTimeout(timeoutId);
     }
-
-    return payload.data.text.trim();
   }
 
   async function toggleListening() {
@@ -478,6 +522,8 @@ export function AssessmentChat({
 
       recorder.onerror = () => {
         isStoppingRecordingRef.current = false;
+        mediaRecorderRef.current = null;
+        audioChunksRef.current = [];
         setSpeechNotice(copy.voiceNotCaptured);
         setIsListening(false);
         setIsTranscribing(false);
@@ -561,7 +607,9 @@ export function AssessmentChat({
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-white/60 bg-[#fff9e9] shadow-[0_12px_35px_rgba(91,58,24,0.2)] sm:rounded-[2rem] sm:shadow-[0_24px_70px_rgba(91,58,24,0.24)]">
+    <section className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-white/60 bg-[#fff9e9] shadow-[0_12px_35px_rgba(91,58,24,0.2)] sm:rounded-[2rem] sm:shadow-[0_24px_70px_rgba(91,58,24,0.24)]">
+      {isFinishing && <PreparingResultOverlay message={copy.preparingResult} />}
+
       <header className="shrink-0 border-b border-[#ead8b7] bg-white/55 px-3 py-3 sm:px-6 sm:py-4">
         <div className="flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">

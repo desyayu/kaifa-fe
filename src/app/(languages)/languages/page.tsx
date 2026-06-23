@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
+import { NavPendingIndicator } from '@/components/ui/nav-pending-indicator';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 
 const languages = [
@@ -152,6 +153,7 @@ export default function LanguagesPage() {
                             />
                           </svg>
                         </span>
+                        <NavPendingIndicator />
                       </span>
                     </div>
                   </Link>

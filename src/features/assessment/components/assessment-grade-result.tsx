@@ -2,6 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { NavPendingIndicator } from '@/components/ui/nav-pending-indicator';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 interface AssessmentGradeResultProps {
@@ -514,6 +515,7 @@ export function AssessmentGradeResult({
           >
             {copy.startLearning}
             <span aria-hidden="true">→</span>
+            <NavPendingIndicator />
           </Link>
         </div>
       </div>

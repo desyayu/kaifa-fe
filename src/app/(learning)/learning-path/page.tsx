@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { NavPendingIndicator } from '@/components/ui/nav-pending-indicator';
 import { generateLearningPath } from '@/features/learning/services/learning-path.service';
 import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
@@ -267,6 +268,7 @@ export default async function LearningPathPage({
                         className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#7154b7] px-6 py-3 text-sm font-black text-white shadow-[0_5px_0_#52388d] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none"
                       >
                         {copy.startAction}
+                        <NavPendingIndicator />
                       </Link>
                     </article>
                   );

@@ -85,6 +85,7 @@ describe('POST /api/assessment/speech/stt', () => {
           Authorization: 'Bearer access-token',
         },
         body: audioBlob,
+        signal: expect.any(AbortSignal),
       },
     );
   });
@@ -101,20 +102,42 @@ describe('POST /api/assessment/speech/stt', () => {
     expect(response.status).toBe(400);
   });
 
-  it('forwards backend error message', async () => {
+  it('falls back to learning stt when assessment stt fails', async () => {
     process.env.NEXT_PUBLIC_API_URL = 'https://api.example.com/api';
-    global.fetch = jest
+    const audioBlob = new Blob(['audio'], { type: 'audio/webm' });
+    const fetchMock = jest
       .fn()
       .mockResolvedValueOnce(
-        new MockJsonResponse({ success: false, message: 'invalid request body' }, { status: 400 }),
-      ) as typeof fetch;
+        new MockJsonResponse(
+          { success: false, message: 'assessment stt unavailable' },
+          { status: 500 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new MockJsonResponse({
+          success: true,
+          data: {
+            text: 'Fallback transcript.',
+          },
+        }),
+      );
+    global.fetch = fetchMock as typeof fetch;
 
-    const response = await POST(createRequest(new Blob(['audio'], { type: 'audio/webm' })));
+    const response = await POST(createRequest(audioBlob));
 
     await expect(response.json()).resolves.toMatchObject({
-      success: false,
-      message: 'invalid request body',
+      success: true,
+      data: {
+        text: 'Fallback transcript.',
+      },
     });
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      new URL('https://api.example.com/api/learning/speech/stt?module_id=mod-eng-ix-01-01'),
+      expect.objectContaining({
+        body: audioBlob,
+        signal: expect.any(AbortSignal),
+      }),
+    );
   });
 });

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import type { LoginTokenData } from '@/features/auth/types/auth.types';
 import { fetchWithAuthRefresh, setAuthCookies } from '@/features/auth/server/token-refresh';
 
 interface SpeechToTextResponse {
@@ -8,6 +9,55 @@ interface SpeechToTextResponse {
     text?: string;
   };
   message?: string;
+}
+
+const speechToTextProxyTimeoutMs = 15_000;
+
+async function fetchSpeechToText({
+  apiBaseUrl,
+  audioBlob,
+  endpoint,
+  request,
+}: {
+  apiBaseUrl: string;
+  audioBlob: Blob;
+  endpoint: string;
+  request: NextRequest;
+}): Promise<{
+  payload: SpeechToTextResponse | null;
+  response: Response | null;
+  tokens: LoginTokenData | undefined;
+}> {
+  const abortController = new AbortController();
+  const timeoutId = setTimeout(() => abortController.abort(), speechToTextProxyTimeoutMs);
+
+  try {
+    const { response, tokens } = await fetchWithAuthRefresh({
+      apiBaseUrl,
+      endpoint,
+      request,
+      init: {
+        method: 'POST',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'audio/webm',
+        },
+        body: audioBlob,
+        signal: abortController.signal,
+      },
+    });
+    const payload = (await response.json().catch(() => null)) as SpeechToTextResponse | null;
+
+    return { payload, response, tokens };
+  } catch {
+    return { payload: null, response: null, tokens: undefined };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+function isSuccessfulSpeechToText(payload: SpeechToTextResponse | null, response: Response | null) {
+  return Boolean(response?.ok && payload?.success && payload.data?.text?.trim());
 }
 
 export async function POST(request: NextRequest) {
@@ -27,28 +77,34 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { response: apiResponse, tokens } = await fetchWithAuthRefresh({
-    apiBaseUrl,
-    endpoint: moduleId
-      ? `assessment/speech/stt?${new URLSearchParams({ module_id: moduleId })}`
-      : 'assessment/speech/stt',
+  const query = moduleId ? `?${new URLSearchParams({ module_id: moduleId })}` : '';
+  const primaryResult = await fetchSpeechToText({
     request,
-    init: {
-      method: 'POST',
-      cache: 'no-store',
-      headers: {
-        'Content-Type': 'audio/webm',
-      },
-      body: audioBlob,
-    },
+    apiBaseUrl,
+    audioBlob,
+    endpoint: `assessment/speech/stt${query}`,
   });
 
-  const payload = (await apiResponse.json().catch(() => null)) as SpeechToTextResponse | null;
+  const result = isSuccessfulSpeechToText(primaryResult.payload, primaryResult.response)
+    ? primaryResult
+    : await fetchSpeechToText({
+        request,
+        apiBaseUrl,
+        audioBlob,
+        endpoint: `learning/speech/stt${query}`,
+      });
 
-  if (!apiResponse.ok || !payload?.success || !payload.data?.text?.trim()) {
+  const payload = result.payload;
+  const apiResponse = result.response;
+  const tokens = result.tokens ?? primaryResult.tokens;
+
+  if (!apiResponse?.ok || !payload?.success || !payload.data?.text?.trim()) {
     const response = NextResponse.json(
-      { success: false, message: payload?.message ?? 'Gagal mengubah suara menjadi teks' },
-      { status: apiResponse.ok ? 500 : apiResponse.status },
+      {
+        success: false,
+        message: payload?.message ?? 'Gagal mengubah suara menjadi teks',
+      },
+      { status: apiResponse?.ok ? 500 : (apiResponse?.status ?? 504) },
     );
     if (tokens) setAuthCookies(response, tokens);
     return response;
