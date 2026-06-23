@@ -220,7 +220,7 @@ export default function SyllabiPage() {
 
                         <Link
                           href={modulesHref}
-                          className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#7154b7] px-5 py-3 text-sm font-black text-white shadow-[0_5px_0_#52388d] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#7154b7]/40 focus-visible:outline-none"
+                          className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#2f6a43] px-5 py-3 text-sm font-black text-white shadow-[0_5px_0_#234d31] transition hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#2f6a43]/40 focus-visible:outline-none"
                         >
                           {copy.chooseUnitAction}
                           <NavPendingIndicator />
