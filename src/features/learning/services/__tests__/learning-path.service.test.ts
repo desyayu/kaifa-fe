@@ -227,6 +227,57 @@ describe('generateLearningPath', () => {
     });
   });
 
+  it('prefers an explicit learning path step id when starting a learning chat session', async () => {
+    process.env.NEXT_PUBLIC_API_URL = 'https://api.example.com/api';
+    const fetchMock = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: {
+          type: 'chat',
+          reply: 'Let us begin.',
+          question_number: 1,
+        },
+      }),
+    });
+    global.fetch = fetchMock;
+
+    await startLearningChat({
+      moduleId: 'mod-eng-ix-01-01',
+      level: 'A1',
+      currentStep: 1,
+      learningPathStepId: 'lp-original-step-1',
+      learningPath: {
+        language: 'english',
+        moduleId: 'mod-eng-ix-01-01',
+        level: 'A1',
+        summary: 'Greetings and introductions',
+        items: [
+          {
+            id: 'lp-regenerated-step-1',
+            order: 1,
+            title: 'Understand greetings',
+            description: 'Read common greetings and when to use them.',
+            objective: 'Read common greetings and when to use them.',
+            focus: 'explanation',
+          },
+        ],
+      },
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(new URL('https://api.example.com/api/learning/start'), {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer access-token',
+      },
+      body: JSON.stringify({
+        learning_path_step_id: 'lp-original-step-1',
+      }),
+    });
+  });
+
   it('throws backend message when learning start chat returns an error payload', async () => {
     process.env.NEXT_PUBLIC_API_URL = 'https://api.example.com/api';
     global.fetch = jest.fn().mockResolvedValueOnce({

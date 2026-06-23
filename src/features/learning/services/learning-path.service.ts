@@ -210,7 +210,7 @@ export async function startLearningChat(
   }
 
   const step = params.learningPath.items.find((item) => item.order === params.currentStep);
-  const learningPathStepId = step?.id;
+  const learningPathStepId = params.learningPathStepId ?? step?.id;
 
   if (!learningPathStepId) {
     throw new Error('Gagal membuka sesi belajar');

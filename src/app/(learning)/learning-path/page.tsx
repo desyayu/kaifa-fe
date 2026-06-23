@@ -218,7 +218,7 @@ export default async function LearningPathPage({
 
               <div className="relative space-y-4 before:absolute before:top-10 before:bottom-10 before:left-6 before:w-1 before:rounded-full before:bg-[#dfcda9] sm:before:left-8">
                 {learningPath.items.map((item) => {
-                  const learnHref = `/learn?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}&level=${encodeURIComponent(learningPath.level)}&path=${item.id}`;
+                  const learnHref = `/learn?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}&level=${encodeURIComponent(learningPath.level)}&path=${item.id}&step=${item.order}`;
                   const targets = item.target?.length ? item.target : [item.objective];
 
                   return (

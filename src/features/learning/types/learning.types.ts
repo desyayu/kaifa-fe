@@ -94,5 +94,6 @@ export interface StartLearningChatParams {
   moduleId: string;
   level: string;
   currentStep: number;
+  learningPathStepId?: string;
   learningPath: LearningPath;
 }

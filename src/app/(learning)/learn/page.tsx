@@ -65,6 +65,11 @@ function getLanguage(value: string | string[] | undefined): SyllabusLanguage | u
   return language === 'english' || language === 'arabic' ? language : undefined;
 }
 
+function getStepOrder(value: string | string[] | undefined) {
+  const step = Number(getQueryValue(value));
+  return Number.isInteger(step) && step > 0 ? step : undefined;
+}
+
 export default async function LearnPage({
   searchParams,
 }: {
@@ -74,6 +79,7 @@ export default async function LearnPage({
     module?: string | string[];
     level?: string | string[];
     path?: string | string[];
+    step?: string | string[];
   }>;
 }) {
   const query = await searchParams;
@@ -84,13 +90,16 @@ export default async function LearnPage({
   const moduleId = getQueryValue(query.module);
   const level = getQueryValue(query.level) ?? 'A1';
   const pathId = getQueryValue(query.path);
+  const stepOrder = getStepOrder(query.step);
   const catalog = language ? await getSyllabus({ language }) : null;
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
   const learningPath = selectedModule
     ? await generateLearningPath(selectedModule, { level }).catch(() => null)
     : null;
-  const selectedPath = learningPath?.items.find((item) => item.id === pathId);
+  const selectedPath =
+    learningPath?.items.find((item) => item.id === pathId) ??
+    learningPath?.items.find((item) => item.order === stepOrder);
   const chatLearningPath =
     catalog && selectedModule && learningPath
       ? serializeLearningPathForApi({
@@ -105,6 +114,7 @@ export default async function LearnPage({
           moduleId: selectedModule.item_id,
           level: learningPath.level,
           currentStep: selectedPath.order,
+          learningPathStepId: pathId ?? selectedPath.id,
           learningPath: {
             ...learningPath,
             language: catalog.language,
