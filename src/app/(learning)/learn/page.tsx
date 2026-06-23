@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { RouteLoadingRobot } from '@/components/ui/route-loading-robot';
 import { LearningChat } from '@/features/learning/components/learning-chat';
 import {
   generateLearningPathClient,
@@ -75,14 +76,14 @@ export default function LearnPage() {
   const level = searchParams.get('level') ?? 'A1';
   const pathId = searchParams.get('path') ?? undefined;
   const stepOrder = getStepOrder(searchParams.get('step'));
-  const { data: catalog = null } = useQuery({
+  const { data: catalog = null, isLoading: isSyllabusLoading } = useQuery({
     queryKey: syllabusQueryKeys.catalog(language),
     queryFn: () => getSyllabusClient(language as SyllabusLanguage),
     enabled: Boolean(language),
   });
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
-  const { data: learningPath = null } = useQuery({
+  const { data: learningPath = null, isLoading: isLearningPathLoading } = useQuery({
     queryKey: learningQueryKeys.path(selectedModule?.item_id, level),
     queryFn: () => {
       if (!selectedModule) {
@@ -105,7 +106,7 @@ export default function LearnPage() {
           moduleId: selectedModule.item_id,
         })
       : null;
-  const { data: chatSession = null } = useQuery({
+  const { data: chatSession = null, isLoading: isChatSessionLoading } = useQuery({
     queryKey: learningQueryKeys.session(pathId ?? selectedPath?.id, selectedPath?.order),
     queryFn: () => {
       if (!catalog || !selectedModule || !learningPath || !selectedPath) {
@@ -131,6 +132,14 @@ export default function LearnPage() {
     catalog && unit && selectedModule
       ? `/learning-path?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}&level=${encodeURIComponent(level)}`
       : '/learning-path';
+
+  if (
+    (language && isSyllabusLoading) ||
+    (selectedModule && isLearningPathLoading) ||
+    (selectedPath && isChatSessionLoading)
+  ) {
+    return <RouteLoadingRobot message="Kaifa AI is opening your learning chat..." tone="green" />;
+  }
 
   return (
     <main className="relative h-dvh overflow-hidden bg-[#f4dfbd] px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-[#2f2518] sm:px-6 sm:py-6 lg:py-8">
