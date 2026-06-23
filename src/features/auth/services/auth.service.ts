@@ -1,3 +1,4 @@
+import { apiClient } from '@/lib/api/client';
 import type { LoginCredentials, LoginResponse, User } from '../types/auth.types';
 
 function createApiUrl(endpoint: string) {
@@ -16,18 +17,10 @@ function setAuthCookie(name: string, value: string, maxAge: number) {
 }
 
 export async function loginService(credentials: LoginCredentials): Promise<LoginResponse> {
-  const response = await fetch(createApiUrl('auth/login'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(credentials),
-  });
-
-  if (!response.ok) {
-    const error = (await response.json()) as { message?: string };
-    throw new Error(error.message ?? 'Login gagal');
-  }
-
-  const data = (await response.json()) as LoginResponse | { success: false; message?: string };
+  const data = await apiClient.post<LoginResponse | { success: false; message?: string }>(
+    createApiUrl('auth/login'),
+    credentials,
+  );
 
   if (!data.success) {
     throw new Error(data.message ?? 'Login gagal');
@@ -40,15 +33,11 @@ export async function loginService(credentials: LoginCredentials): Promise<Login
 }
 
 export async function logoutService(): Promise<void> {
-  await fetch('/api/auth/logout', { method: 'POST' });
+  await apiClient.post('/api/auth/logout');
 }
 
 export async function getMeService(): Promise<User> {
-  const response = await fetch('/api/auth/me');
-
-  if (!response.ok) {
+  return apiClient.get<User>('/api/auth/me').catch(() => {
     throw new Error('Sesi tidak valid');
-  }
-
-  return response.json() as Promise<User>;
+  });
 }

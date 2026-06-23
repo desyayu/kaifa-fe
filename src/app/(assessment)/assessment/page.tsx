@@ -1,15 +1,12 @@
-import type { Metadata } from 'next';
-import Link from 'next/link';
-import { AssessmentChat } from '@/features/assessment/components/assessment-chat';
-import { startAssessment } from '@/features/assessment/services/assessment.service';
-import type { StartAssessmentData } from '@/features/assessment/types/assessment.types';
-import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
-import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
+'use client';
 
-export const metadata: Metadata = {
-  title: 'Assessment - Kaifa',
-  description: 'Interactive AI conversation practice.',
-};
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { AssessmentChat } from '@/features/assessment/components/assessment-chat';
+import { startAssessmentClient } from '@/features/assessment/services/assessment.client';
+import { getSyllabusClient, syllabusQueryKeys } from '@/features/syllabus/services/syllabus.client';
+import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 const assessmentPageCopy = {
   english: {
@@ -61,12 +58,8 @@ const assessmentPageCopy = {
   }
 >;
 
-function getQueryValue(value: string | string[] | undefined) {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
-  const language = getQueryValue(value);
+function getLanguage(value: string | null): SyllabusLanguage | undefined {
+  const language = value ?? undefined;
   return language === 'english' || language === 'arabic' ? language : undefined;
 }
 
@@ -94,22 +87,18 @@ function getAssessmentStartErrorMessage(error: unknown, fallbackMessage: string)
   return error.message;
 }
 
-export default async function AssessmentPage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    language?: string | string[];
-    unit?: string | string[];
-    module?: string | string[];
-  }>;
-}) {
-  const query = await searchParams;
-  const language = getLanguage(query.language);
+export default function AssessmentPage() {
+  const searchParams = useSearchParams();
+  const language = getLanguage(searchParams.get('language'));
   const pageLanguage = language ?? 'english';
   const copy = assessmentPageCopy[pageLanguage];
-  const unitId = getQueryValue(query.unit);
-  const moduleId = getQueryValue(query.module);
-  const catalog = language ? await getSyllabus({ language }) : null;
+  const unitId = searchParams.get('unit') ?? undefined;
+  const moduleId = searchParams.get('module') ?? undefined;
+  const { data: catalog = null } = useQuery({
+    queryKey: syllabusQueryKeys.catalog(language),
+    queryFn: () => getSyllabusClient(language as SyllabusLanguage),
+    enabled: Boolean(language),
+  });
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
   const topic =
@@ -121,16 +110,15 @@ export default async function AssessmentPage({
       ? `/grade?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
       : '/grade';
   const activitySteps = createActivitySteps(selectedModule?.activities, copy.fallbackActivities);
-  let assessment: StartAssessmentData | null = null;
-  let assessmentStartError = '';
-
-  if (selectedModule) {
-    try {
-      assessment = await startAssessment({ moduleId: selectedModule.item_id });
-    } catch (error) {
-      assessmentStartError = getAssessmentStartErrorMessage(error, copy.startErrorDescription);
-    }
-  }
+  const { data: assessment = null, error: assessmentError } = useQuery({
+    queryKey: ['assessment-start', selectedModule?.item_id],
+    queryFn: () => startAssessmentClient(selectedModule?.item_id ?? ''),
+    enabled: Boolean(selectedModule),
+    retry: false,
+  });
+  const assessmentStartError = assessmentError
+    ? getAssessmentStartErrorMessage(assessmentError, copy.startErrorDescription)
+    : '';
 
   return (
     <main className="relative h-dvh overflow-hidden bg-[#f4dfbd] px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-[#2f2518] sm:px-6 sm:py-6 lg:py-8">

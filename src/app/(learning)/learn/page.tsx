@@ -1,18 +1,17 @@
-import type { Metadata } from 'next';
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { LearningChat } from '@/features/learning/components/learning-chat';
 import {
-  generateLearningPath,
+  generateLearningPathClient,
+  learningQueryKeys,
   serializeLearningPathForApi,
-  startLearningChat,
-} from '@/features/learning/services/learning-path.service';
-import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+  startLearningChatClient,
+} from '@/features/learning/services/learning.client';
+import { getSyllabusClient, syllabusQueryKeys } from '@/features/syllabus/services/syllabus.client';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
-
-export const metadata: Metadata = {
-  title: 'Belajar bersama AI - Kaifa',
-  description: 'Belajar sesuai topik bersama Kaifa Learning Partner.',
-};
 
 const learnPageCopy = {
   english: {
@@ -56,47 +55,45 @@ const learnPageCopy = {
   }
 >;
 
-function getQueryValue(value: string | string[] | undefined) {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
-  const language = getQueryValue(value);
+function getLanguage(value: string | null): SyllabusLanguage | undefined {
+  const language = value ?? undefined;
   return language === 'english' || language === 'arabic' ? language : undefined;
 }
 
-function getStepOrder(value: string | string[] | undefined) {
-  const step = Number(getQueryValue(value));
+function getStepOrder(value: string | null) {
+  const step = Number(value);
   return Number.isInteger(step) && step > 0 ? step : undefined;
 }
 
-export default async function LearnPage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    language?: string | string[];
-    unit?: string | string[];
-    module?: string | string[];
-    level?: string | string[];
-    path?: string | string[];
-    step?: string | string[];
-  }>;
-}) {
-  const query = await searchParams;
-  const language = getLanguage(query.language);
+export default function LearnPage() {
+  const searchParams = useSearchParams();
+  const language = getLanguage(searchParams.get('language'));
   const pageLanguage = language ?? 'english';
   const copy = learnPageCopy[pageLanguage];
-  const unitId = getQueryValue(query.unit);
-  const moduleId = getQueryValue(query.module);
-  const level = getQueryValue(query.level) ?? 'A1';
-  const pathId = getQueryValue(query.path);
-  const stepOrder = getStepOrder(query.step);
-  const catalog = language ? await getSyllabus({ language }) : null;
+  const unitId = searchParams.get('unit') ?? undefined;
+  const moduleId = searchParams.get('module') ?? undefined;
+  const level = searchParams.get('level') ?? 'A1';
+  const pathId = searchParams.get('path') ?? undefined;
+  const stepOrder = getStepOrder(searchParams.get('step'));
+  const { data: catalog = null } = useQuery({
+    queryKey: syllabusQueryKeys.catalog(language),
+    queryFn: () => getSyllabusClient(language as SyllabusLanguage),
+    enabled: Boolean(language),
+  });
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
-  const learningPath = selectedModule
-    ? await generateLearningPath(selectedModule, { level }).catch(() => null)
-    : null;
+  const { data: learningPath = null } = useQuery({
+    queryKey: learningQueryKeys.path(selectedModule?.item_id, level),
+    queryFn: () => {
+      if (!selectedModule) {
+        throw new Error(copy.notFoundTitle);
+      }
+
+      return generateLearningPathClient(selectedModule, level);
+    },
+    enabled: Boolean(selectedModule),
+    retry: false,
+  });
   const selectedPath =
     learningPath?.items.find((item) => item.id === pathId) ??
     learningPath?.items.find((item) => item.order === stepOrder);
@@ -108,20 +105,28 @@ export default async function LearnPage({
           moduleId: selectedModule.item_id,
         })
       : null;
-  const chatSession =
-    catalog && selectedModule && learningPath && selectedPath
-      ? await startLearningChat({
+  const { data: chatSession = null } = useQuery({
+    queryKey: learningQueryKeys.session(pathId ?? selectedPath?.id, selectedPath?.order),
+    queryFn: () => {
+      if (!catalog || !selectedModule || !learningPath || !selectedPath) {
+        throw new Error(copy.notFoundTitle);
+      }
+
+      return startLearningChatClient({
+        moduleId: selectedModule.item_id,
+        level: learningPath.level,
+        currentStep: selectedPath.order,
+        learningPathStepId: pathId ?? selectedPath.id,
+        learningPath: {
+          ...learningPath,
+          language: catalog.language,
           moduleId: selectedModule.item_id,
-          level: learningPath.level,
-          currentStep: selectedPath.order,
-          learningPathStepId: pathId ?? selectedPath.id,
-          learningPath: {
-            ...learningPath,
-            language: catalog.language,
-            moduleId: selectedModule.item_id,
-          },
-        }).catch(() => null)
-      : null;
+        },
+      });
+    },
+    enabled: Boolean(catalog && selectedModule && learningPath && selectedPath),
+    retry: false,
+  });
   const pathHref =
     catalog && unit && selectedModule
       ? `/learning-path?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}&level=${encodeURIComponent(level)}`

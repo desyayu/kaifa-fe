@@ -1,4 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
+import { createElement } from 'react';
 import { useAuth } from '../use-auth';
 
 const mockPush = jest.fn();
@@ -26,9 +28,19 @@ jest.mock('../../services/auth.service', () => ({
 
 beforeEach(() => jest.clearAllMocks());
 
+function createWrapper() {
+  const queryClient = new QueryClient({
+    defaultOptions: { mutations: { retry: 0 }, queries: { retry: 0 } },
+  });
+
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    return createElement(QueryClientProvider, { client: queryClient }, children);
+  };
+}
+
 describe('useAuth', () => {
   it('returns initial state', () => {
-    const { result } = renderHook(() => useAuth());
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
     expect(result.current.isLoading).toBe(false);
     expect(result.current.error).toBeNull();
     expect(result.current.user).toBeNull();
@@ -47,7 +59,7 @@ describe('useAuth', () => {
           refresh_token_expires_in: 604800,
         },
       });
-      const { result } = renderHook(() => useAuth());
+      const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
 
       await act(async () => {
         await result.current.login({ email: 'test@example.com', password: 'password123' });
@@ -61,7 +73,7 @@ describe('useAuth', () => {
 
     it('sets error message from Error instance on failure', async () => {
       mockLoginService.mockRejectedValueOnce(new Error('Kredensial tidak valid'));
-      const { result } = renderHook(() => useAuth());
+      const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
 
       await act(async () => {
         await result.current.login({ email: 'test@example.com', password: 'wrong' });
@@ -74,7 +86,7 @@ describe('useAuth', () => {
 
     it('sets generic error message for non-Error exceptions', async () => {
       mockLoginService.mockRejectedValueOnce('unexpected string error');
-      const { result } = renderHook(() => useAuth());
+      const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
 
       await act(async () => {
         await result.current.login({ email: 'test@example.com', password: 'wrong' });
@@ -87,7 +99,7 @@ describe('useAuth', () => {
   describe('logout', () => {
     it('calls logoutService, clearAuth, and redirects to home', async () => {
       mockLogoutService.mockResolvedValueOnce(undefined);
-      const { result } = renderHook(() => useAuth());
+      const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
 
       await act(async () => {
         await result.current.logout();

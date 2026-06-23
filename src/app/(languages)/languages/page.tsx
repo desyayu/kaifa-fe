@@ -1,4 +1,5 @@
-import type { Metadata } from 'next';
+'use client';
+
 import Link from 'next/link';
 import Image from 'next/image';
 import { NavPendingIndicator } from '@/components/ui/nav-pending-indicator';
@@ -30,11 +31,6 @@ const languages = [
     icon: 'ع',
   },
 ];
-
-export const metadata: Metadata = {
-  title: 'Pilih Pelajaran - Kaifa',
-  description: 'Pilih pembelajaran English atau Arabic di Kaifa.',
-};
 
 export default function LanguagesPage() {
   return (

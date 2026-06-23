@@ -1,14 +1,16 @@
-import type { Metadata } from 'next';
-import Link from 'next/link';
-import { NavPendingIndicator } from '@/components/ui/nav-pending-indicator';
-import { generateLearningPath } from '@/features/learning/services/learning-path.service';
-import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
-import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
+'use client';
 
-export const metadata: Metadata = {
-  title: 'Learning Path - Kaifa',
-  description: 'Jalur belajar personal berdasarkan hasil assessment Anda.',
-};
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { NavPendingIndicator } from '@/components/ui/nav-pending-indicator';
+import {
+  generateLearningPathClient,
+  learningQueryKeys,
+} from '@/features/learning/services/learning.client';
+import { getSyllabusClient, syllabusQueryKeys } from '@/features/syllabus/services/syllabus.client';
+import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
+import LearningPathLoading from './loading';
 
 const learningPathCopy = {
   english: {
@@ -92,42 +94,46 @@ const focusStyles: Record<string, string> = {
 
 const defaultFocusStyle = 'bg-[#eef1f4] text-[#4a5565]';
 
-function getQueryValue(value: string | string[] | undefined) {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
-  const language = getQueryValue(value);
+function getLanguage(value: string | null): SyllabusLanguage | undefined {
+  const language = value ?? undefined;
   return language === 'english' || language === 'arabic' ? language : undefined;
 }
 
-export default async function LearningPathPage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    language?: string | string[];
-    unit?: string | string[];
-    module?: string | string[];
-    level?: string | string[];
-  }>;
-}) {
-  const query = await searchParams;
-  const language = getLanguage(query.language);
+export default function LearningPathPage() {
+  const searchParams = useSearchParams();
+  const language = getLanguage(searchParams.get('language'));
   const pageLanguage = language ?? 'english';
   const copy = learningPathCopy[pageLanguage];
-  const unitId = getQueryValue(query.unit);
-  const moduleId = getQueryValue(query.module);
-  const level = getQueryValue(query.level) ?? 'A1';
-  const catalog = language ? await getSyllabus({ language }) : null;
+  const unitId = searchParams.get('unit') ?? undefined;
+  const moduleId = searchParams.get('module') ?? undefined;
+  const level = searchParams.get('level') ?? 'A1';
+  const { data: catalog = null, isLoading: isSyllabusLoading } = useQuery({
+    queryKey: syllabusQueryKeys.catalog(language),
+    queryFn: () => getSyllabusClient(language as SyllabusLanguage),
+    enabled: Boolean(language),
+  });
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
-  const learningPath = selectedModule
-    ? await generateLearningPath(selectedModule, { level }).catch(() => null)
-    : null;
+  const { data: learningPath = null, isLoading: isLearningPathLoading } = useQuery({
+    queryKey: learningQueryKeys.path(selectedModule?.item_id, level),
+    queryFn: () => {
+      if (!selectedModule) {
+        throw new Error(copy.unavailableTitle);
+      }
+
+      return generateLearningPathClient(selectedModule, level);
+    },
+    enabled: Boolean(selectedModule),
+    retry: false,
+  });
   const gradeHref =
     catalog && unit && selectedModule
       ? `/grade?language=${catalog.language}&unit=${unit.unit_id}&module=${selectedModule.item_id}`
       : '/grade';
+
+  if ((language && isSyllabusLoading) || (selectedModule && isLearningPathLoading)) {
+    return <LearningPathLoading />;
+  }
 
   return (
     <main className="relative min-h-dvh overflow-x-hidden bg-[#f4dfbd] px-3 py-4 text-[#2f2518] sm:px-6 sm:py-8">

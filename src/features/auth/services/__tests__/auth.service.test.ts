@@ -1,7 +1,13 @@
 import { getMeService, loginService, logoutService } from '../auth.service';
 
-const mockFetch = jest.fn();
-global.fetch = mockFetch;
+const mockGet = jest.fn();
+const mockPost = jest.fn();
+jest.mock('@/lib/api/client', () => ({
+  apiClient: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+  },
+}));
 
 const mockUser = {
   id: '1',
@@ -12,7 +18,8 @@ const mockUser = {
 
 describe('loginService', () => {
   beforeEach(() => {
-    mockFetch.mockClear();
+    mockGet.mockClear();
+    mockPost.mockClear();
     process.env.NEXT_PUBLIC_API_URL = 'https://api.kaifanesia.com/api';
     document.cookie = 'auth-token=; Max-Age=0; Path=/';
     document.cookie = 'refresh-token=; Max-Age=0; Path=/';
@@ -28,27 +35,21 @@ describe('loginService', () => {
 
   it('returns response data on success', async () => {
     const data = { success: true, data: loginData };
-    mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(data) });
+    mockPost.mockResolvedValueOnce(data);
 
     const result = await loginService({ email: 'test@example.com', password: 'password123' });
 
     expect(result).toEqual(data);
-    expect(mockFetch).toHaveBeenCalledWith(
-      'https://api.kaifanesia.com/api/auth/login',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ email: 'test@example.com', password: 'password123' }),
-      }),
-    );
+    expect(mockPost).toHaveBeenCalledWith('https://api.kaifanesia.com/api/auth/login', {
+      email: 'test@example.com',
+      password: 'password123',
+    });
     expect(document.cookie).toContain('auth-token=access-token');
     expect(document.cookie).toContain('refresh-token=refresh-token');
   });
 
   it('throws error message from response when not ok', async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: false,
-      json: () => Promise.resolve({ message: 'Kredensial tidak valid' }),
-    });
+    mockPost.mockRejectedValueOnce(new Error('Kredensial tidak valid'));
 
     await expect(loginService({ email: 'test@example.com', password: 'wrong' })).rejects.toThrow(
       'Kredensial tidak valid',
@@ -56,7 +57,7 @@ describe('loginService', () => {
   });
 
   it('throws default message when response has no message', async () => {
-    mockFetch.mockResolvedValueOnce({ ok: false, json: () => Promise.resolve({}) });
+    mockPost.mockRejectedValueOnce(new Error('Login gagal'));
 
     await expect(loginService({ email: 'test@example.com', password: 'wrong' })).rejects.toThrow(
       'Login gagal',
@@ -64,10 +65,7 @@ describe('loginService', () => {
   });
 
   it('throws error message from successful HTTP response with failed payload', async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: () => Promise.resolve({ success: false, message: 'Email atau password salah' }),
-    });
+    mockPost.mockResolvedValueOnce({ success: false, message: 'Email atau password salah' });
 
     await expect(loginService({ email: 'test@example.com', password: 'wrong' })).rejects.toThrow(
       'Email atau password salah',
@@ -76,20 +74,20 @@ describe('loginService', () => {
 });
 
 describe('logoutService', () => {
-  beforeEach(() => mockFetch.mockClear());
+  beforeEach(() => mockPost.mockClear());
 
   it('calls logout endpoint', async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true });
+    mockPost.mockResolvedValueOnce(undefined);
     await logoutService();
-    expect(mockFetch).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' });
+    expect(mockPost).toHaveBeenCalledWith('/api/auth/logout');
   });
 });
 
 describe('getMeService', () => {
-  beforeEach(() => mockFetch.mockClear());
+  beforeEach(() => mockGet.mockClear());
 
   it('returns user data on success', async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(mockUser) });
+    mockGet.mockResolvedValueOnce(mockUser);
 
     const result = await getMeService();
 
@@ -97,7 +95,7 @@ describe('getMeService', () => {
   });
 
   it('throws when session is invalid', async () => {
-    mockFetch.mockResolvedValueOnce({ ok: false });
+    mockGet.mockRejectedValueOnce(new Error('Unauthorized'));
 
     await expect(getMeService()).rejects.toThrow('Sesi tidak valid');
   });

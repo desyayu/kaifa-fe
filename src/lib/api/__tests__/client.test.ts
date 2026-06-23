@@ -1,18 +1,19 @@
-import { apiClient } from '../client';
+import { apiClient, axiosClient } from '../client';
 
-const mockFetch = jest.fn();
-global.fetch = mockFetch;
+const mockRequest = jest.spyOn(axiosClient, 'request');
 
-beforeEach(() => mockFetch.mockClear());
+beforeEach(() => mockRequest.mockClear());
 
 function mockSuccess(data: unknown) {
-  mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(data) });
+  mockRequest.mockResolvedValueOnce({ data });
 }
 
 function mockFailure(message?: string) {
-  mockFetch.mockResolvedValueOnce({
-    ok: false,
-    json: () => Promise.resolve(message ? { message } : {}),
+  mockRequest.mockRejectedValueOnce({
+    isAxiosError: true,
+    response: {
+      data: message ? { message } : {},
+    },
   });
 }
 
@@ -22,18 +23,16 @@ describe('apiClient', () => {
       mockSuccess({ id: 1 });
       const result = await apiClient.get('/items');
       expect(result).toEqual({ id: 1 });
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/items'),
-        expect.objectContaining({ method: 'GET' }),
-      );
+      expect(mockRequest).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET' }));
+      expect(mockRequest.mock.calls[0]?.[0].url).toContain('/items');
     });
 
     it('appends query params to URL', async () => {
       mockSuccess([]);
       await apiClient.get('/items', { params: { page: '2', limit: '10' } });
-      const url = mockFetch.mock.calls[0][0] as string;
-      expect(url).toContain('page=2');
-      expect(url).toContain('limit=10');
+      expect(mockRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ params: { page: '2', limit: '10' } }),
+      );
     });
   });
 
@@ -43,9 +42,8 @@ describe('apiClient', () => {
       mockSuccess(responseData);
       const result = await apiClient.post('/items', { name: 'test' });
       expect(result).toEqual(responseData);
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/items'),
-        expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: 'test' }) }),
+      expect(mockRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ method: 'POST', data: { name: 'test' } }),
       );
     });
   });
@@ -55,10 +53,8 @@ describe('apiClient', () => {
       mockSuccess({ id: 1, name: 'updated' });
       const result = await apiClient.put('/items/1', { name: 'updated' });
       expect(result).toEqual({ id: 1, name: 'updated' });
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/items/1'),
-        expect.objectContaining({ method: 'PUT' }),
-      );
+      expect(mockRequest).toHaveBeenCalledWith(expect.objectContaining({ method: 'PUT' }));
+      expect(mockRequest.mock.calls[0]?.[0].url).toContain('/items/1');
     });
   });
 
@@ -67,10 +63,8 @@ describe('apiClient', () => {
       mockSuccess({ success: true });
       const result = await apiClient.delete('/items/1');
       expect(result).toEqual({ success: true });
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/items/1'),
-        expect.objectContaining({ method: 'DELETE' }),
-      );
+      expect(mockRequest).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE' }));
+      expect(mockRequest.mock.calls[0]?.[0].url).toContain('/items/1');
     });
   });
 
@@ -86,10 +80,7 @@ describe('apiClient', () => {
     });
 
     it('throws network error when json() fails', async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: false,
-        json: () => Promise.reject(new Error('parse error')),
-      });
+      mockRequest.mockRejectedValueOnce({ isAxiosError: true });
       await expect(apiClient.get('/items/999')).rejects.toThrow('Terjadi kesalahan jaringan');
     });
   });

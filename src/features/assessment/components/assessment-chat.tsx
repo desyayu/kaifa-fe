@@ -1,5 +1,6 @@
 'use client';
 
+import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -10,6 +11,7 @@ import {
 } from '@/features/auth/utils/jwt-profile';
 import type { AssessmentResult } from '@/features/assessment/types/assessment.types';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
+import { apiClient } from '@/lib/api/client';
 
 interface AssessmentChatProps {
   activitySteps: string[];
@@ -319,6 +321,29 @@ export function AssessmentChat({
   const recordingMimeTypeRef = useRef('audio/webm');
   const messageIdRef = useRef(2);
   const messageListRef = useRef<HTMLDivElement | null>(null);
+  const textToSpeechMutation = useMutation({
+    mutationFn: (userText: string) =>
+      apiClient.post<Blob>(
+        '/api/assessment/speech/tts',
+        { user_text: userText },
+        { responseType: 'blob' },
+      ),
+  });
+  const speechToTextMutation = useMutation({
+    mutationFn: ({ audioBlob, signal }: { audioBlob: Blob; signal: AbortSignal }) =>
+      apiClient.post<SpeechToTextResponse>('/api/assessment/speech/stt', audioBlob, {
+        headers: { 'Content-Type': 'audio/webm' },
+        params: { module_id: moduleId },
+        signal,
+      }),
+  });
+  const sendChatMutation = useMutation({
+    mutationFn: (userText: string) =>
+      apiClient.post<AssessmentChatResponse>('/api/assessment/chat', {
+        module_id: moduleId,
+        user_text: userText,
+      }),
+  });
 
   useEffect(() => {
     const messageList = messageListRef.current;
@@ -371,18 +396,7 @@ export function AssessmentChat({
     try {
       setPlayingId(message.id);
       setSpeechNotice('');
-      const response = await fetch('/api/assessment/speech/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_text: message.text }),
-      });
-
-      if (!response.ok) {
-        const error = (await response.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(error?.message ?? copy.speechUnavailable);
-      }
-
-      const audioBlob = await response.blob();
+      const audioBlob = await textToSpeechMutation.mutateAsync(message.text);
       const audioUrl = URL.createObjectURL(audioBlob);
       const audio = new Audio(audioUrl);
       audioRef.current = audio;
@@ -459,25 +473,18 @@ export function AssessmentChat({
     const timeoutId = window.setTimeout(() => abortController.abort(), speechToTextTimeoutMs);
 
     try {
-      const response = await fetch(
-        `/api/assessment/speech/stt?${new URLSearchParams({ module_id: moduleId })}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'audio/webm' },
-          body: audioBlob,
-          signal: abortController.signal,
-        },
-      );
+      const payload = await speechToTextMutation.mutateAsync({
+        audioBlob,
+        signal: abortController.signal,
+      });
 
-      const payload = (await response.json().catch(() => null)) as SpeechToTextResponse | null;
-
-      if (!response.ok || !payload?.success || !payload.data?.text?.trim()) {
+      if (!payload.success || !payload.data?.text?.trim()) {
         throw new Error(payload?.message ?? copy.voiceNotCaptured);
       }
 
       return payload.data.text.trim();
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
+      if (abortController.signal.aborted) {
         throw new Error(copy.speechTimeout);
       }
 
@@ -563,15 +570,9 @@ export function AssessmentChat({
     setAnsweredCount(nextAnsweredCount);
 
     try {
-      const response = await fetch('/api/assessment/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ module_id: moduleId, user_text: trimmedAnswer }),
-      });
+      const payload = await sendChatMutation.mutateAsync(trimmedAnswer);
 
-      const payload = (await response.json().catch(() => null)) as AssessmentChatResponse | null;
-
-      if (!response.ok || !payload?.success || !payload.data?.reply) {
+      if (!payload.success || !payload.data?.reply) {
         throw new Error(payload?.message ?? copy.sendError);
       }
 

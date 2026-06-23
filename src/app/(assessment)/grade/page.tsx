@@ -1,7 +1,10 @@
-import type { Metadata } from 'next';
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { AssessmentGradeResult } from '@/features/assessment/components/assessment-grade-result';
-import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+import { getSyllabusClient, syllabusQueryKeys } from '@/features/syllabus/services/syllabus.client';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
 
 const gradePageCopy = {
@@ -22,46 +25,23 @@ const gradePageCopy = {
   { backToModules: string; badge: string; metadataTitle: string; metadataDescription: string }
 >;
 
-function getQueryValue(value: string | string[] | undefined) {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
-  const language = getQueryValue(value);
+function getLanguage(value: string | null): SyllabusLanguage | undefined {
+  const language = value ?? undefined;
   return language === 'english' || language === 'arabic' ? language : undefined;
 }
 
-export async function generateMetadata({
-  searchParams,
-}: {
-  searchParams: Promise<{ language?: string | string[] }>;
-}): Promise<Metadata> {
-  const query = await searchParams;
-  const pageLanguage = getLanguage(query.language) ?? 'english';
-  const copy = gradePageCopy[pageLanguage];
-
-  return {
-    title: copy.metadataTitle,
-    description: copy.metadataDescription,
-  };
-}
-
-export default async function GradePage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    language?: string | string[];
-    unit?: string | string[];
-    module?: string | string[];
-  }>;
-}) {
-  const query = await searchParams;
-  const language = getLanguage(query.language);
+export default function GradePage() {
+  const searchParams = useSearchParams();
+  const language = getLanguage(searchParams.get('language'));
   const pageLanguage = language ?? 'english';
   const copy = gradePageCopy[pageLanguage];
-  const unitId = getQueryValue(query.unit);
-  const moduleId = getQueryValue(query.module);
-  const catalog = language ? await getSyllabus({ language }) : null;
+  const unitId = searchParams.get('unit') ?? undefined;
+  const moduleId = searchParams.get('module') ?? undefined;
+  const { data: catalog = null } = useQuery({
+    queryKey: syllabusQueryKeys.catalog(language),
+    queryFn: () => getSyllabusClient(language as SyllabusLanguage),
+    enabled: Boolean(language),
+  });
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const selectedModule = unit?.items.find((item) => item.item_id === moduleId);
   const learningHref =

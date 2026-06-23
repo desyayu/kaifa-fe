@@ -1,37 +1,77 @@
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
+import axios, { type AxiosRequestConfig, isAxiosError } from 'axios';
 
-interface RequestOptions extends RequestInit {
-  params?: Record<string, string>;
+interface RequestOptions extends Omit<
+  AxiosRequestConfig,
+  'baseURL' | 'data' | 'method' | 'params' | 'url'
+> {
+  params?: Record<string, boolean | number | string | undefined>;
 }
 
-async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { params, ...init } = options;
-  const url = new URL(`${BASE_URL}${endpoint}`, window.location.origin);
+export const axiosClient = axios.create({
+  headers: { 'Content-Type': 'application/json' },
+});
 
-  if (params) {
-    Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+function createRequestUrl(endpoint: string) {
+  if (/^https?:\/\//i.test(endpoint)) {
+    return endpoint;
   }
 
-  const response = await fetch(url.toString(), {
-    headers: { 'Content-Type': 'application/json', ...init.headers },
-    ...init,
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: 'Terjadi kesalahan jaringan' }));
-    throw new Error(error.message ?? 'Request gagal');
+  if (endpoint.startsWith('/api/')) {
+    return new URL(endpoint, window.location.origin).toString();
   }
 
-  return response.json() as Promise<T>;
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
+  return new URL(`${baseUrl}${endpoint}`, window.location.origin).toString();
+}
+
+function getErrorMessage(error: unknown) {
+  if (!isAxiosError(error)) {
+    return error instanceof Error ? error.message : 'Terjadi kesalahan jaringan';
+  }
+
+  if (!error.response) {
+    return 'Terjadi kesalahan jaringan';
+  }
+
+  const data = error.response.data;
+
+  if (data && typeof data === 'object' && 'message' in data && typeof data.message === 'string') {
+    return data.message;
+  }
+
+  return 'Request gagal';
+}
+
+async function request<T>(
+  endpoint: string,
+  method: NonNullable<AxiosRequestConfig['method']>,
+  options: RequestOptions = {},
+  body?: unknown,
+): Promise<T> {
+  const { params, ...config } = options;
+  const url = createRequestUrl(endpoint);
+
+  try {
+    const response = await axiosClient.request<T>({
+      url,
+      method,
+      params,
+      data: body,
+      ...config,
+    });
+
+    return response.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error));
+  }
 }
 
 export const apiClient = {
-  get: <T>(endpoint: string, options?: RequestOptions) =>
-    request<T>(endpoint, { method: 'GET', ...options }),
-  post: <T>(endpoint: string, body: unknown, options?: RequestOptions) =>
-    request<T>(endpoint, { method: 'POST', body: JSON.stringify(body), ...options }),
+  get: <T>(endpoint: string, options?: RequestOptions) => request<T>(endpoint, 'GET', options),
+  post: <T>(endpoint: string, body?: unknown, options?: RequestOptions) =>
+    request<T>(endpoint, 'POST', options, body),
   put: <T>(endpoint: string, body: unknown, options?: RequestOptions) =>
-    request<T>(endpoint, { method: 'PUT', body: JSON.stringify(body), ...options }),
+    request<T>(endpoint, 'PUT', options, body),
   delete: <T>(endpoint: string, options?: RequestOptions) =>
-    request<T>(endpoint, { method: 'DELETE', ...options }),
+    request<T>(endpoint, 'DELETE', options),
 };

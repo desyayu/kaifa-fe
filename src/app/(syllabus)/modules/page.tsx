@@ -1,21 +1,16 @@
-import type { Metadata } from 'next';
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { NavPendingIndicator } from '@/components/ui/nav-pending-indicator';
 import { LogoutButton } from '@/features/auth/components/logout-button';
-import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+import { getSyllabusClient, syllabusQueryKeys } from '@/features/syllabus/services/syllabus.client';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
+import ModulesLoading from './loading';
 
-export const metadata: Metadata = {
-  title: 'Pilih Modul - Kaifa',
-  description: 'Pilih modul dari unit pembelajaran Anda.',
-};
-
-function getQueryValue(value: string | string[] | undefined) {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
-  const language = getQueryValue(value);
+function getLanguage(value: string | null): SyllabusLanguage | undefined {
+  const language = value ?? undefined;
   return language === 'english' || language === 'arabic' ? language : undefined;
 }
 
@@ -90,23 +85,23 @@ const modulesCopy: Record<
   },
 };
 
-export default async function ModulesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    language?: string | string[];
-    unit?: string | string[];
-    module?: string | string[];
-  }>;
-}) {
-  const query = await searchParams;
-  const language = getLanguage(query.language);
+export default function ModulesPage() {
+  const searchParams = useSearchParams();
+  const language = getLanguage(searchParams.get('language'));
   const copy = modulesCopy[language ?? 'english'];
-  const unitId = getQueryValue(query.unit);
-  const selectedModule = getQueryValue(query.module);
-  const catalog = language ? await getSyllabus({ language }) : null;
+  const unitId = searchParams.get('unit') ?? undefined;
+  const selectedModule = searchParams.get('module') ?? undefined;
+  const { data: catalog = null, isLoading } = useQuery({
+    queryKey: syllabusQueryKeys.catalog(language),
+    queryFn: () => getSyllabusClient(language as SyllabusLanguage),
+    enabled: Boolean(language),
+  });
   const unit = catalog?.units.find((item) => item.unit_id === unitId);
   const syllabiHref = language ? `/syllabi?language=${language}` : '/syllabi';
+
+  if (language && isLoading) {
+    return <ModulesLoading />;
+  }
 
   return (
     <main className="relative min-h-dvh overflow-x-hidden bg-[#f4dfbd] px-3 py-4 text-[#2f2518] sm:px-6 sm:py-8">
