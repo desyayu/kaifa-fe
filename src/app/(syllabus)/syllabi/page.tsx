@@ -1,21 +1,16 @@
-import type { Metadata } from 'next';
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { NavPendingIndicator } from '@/components/ui/nav-pending-indicator';
 import { LogoutButton } from '@/features/auth/components/logout-button';
-import { getSyllabus } from '@/features/syllabus/services/syllabus.service';
+import { getSyllabusClient, syllabusQueryKeys } from '@/features/syllabus/services/syllabus.client';
 import type { SyllabusLanguage } from '@/features/syllabus/types/syllabus.types';
+import SyllabiLoading from './loading';
 
-export const metadata: Metadata = {
-  title: 'Pilih Unit - Kaifa',
-  description: 'Pilih unit pembelajaran sesuai grade dan bahasa Anda.',
-};
-
-function getQueryValue(value: string | string[] | undefined) {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function getLanguage(value: string | string[] | undefined): SyllabusLanguage | undefined {
-  const language = getQueryValue(value);
+function getLanguage(value: string | null): SyllabusLanguage | undefined {
+  const language = value ?? undefined;
   return language === 'english' || language === 'arabic' ? language : undefined;
 }
 
@@ -89,16 +84,20 @@ const syllabiCopy: Record<
   },
 };
 
-export default async function SyllabiPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ language?: string | string[] }>;
-}) {
-  const query = await searchParams;
-  const language = getLanguage(query.language);
+export default function SyllabiPage() {
+  const searchParams = useSearchParams();
+  const language = getLanguage(searchParams.get('language'));
   const copy = syllabiCopy[language ?? 'english'];
-  const catalog = language ? await getSyllabus({ language }) : null;
+  const { data: catalog = null, isLoading } = useQuery({
+    queryKey: syllabusQueryKeys.catalog(language),
+    queryFn: () => getSyllabusClient(language as SyllabusLanguage),
+    enabled: Boolean(language),
+  });
   const languageName = catalog?.subject ?? language ?? copy.fallbackLanguage;
+
+  if (language && isLoading) {
+    return <SyllabiLoading />;
+  }
 
   return (
     <main className="relative min-h-dvh overflow-x-hidden bg-[#f4dfbd] px-3 py-4 text-[#2f2518] sm:px-6 sm:py-8">

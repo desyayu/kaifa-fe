@@ -1,5 +1,6 @@
 'use client';
 
+import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import {
@@ -7,6 +8,7 @@ import {
   getFallbackInitials,
   subscribeAuthTokenInitials,
 } from '@/features/auth/utils/jwt-profile';
+import { apiClient } from '@/lib/api/client';
 import type {
   GenerateLearningPathApiData,
   SendLearningChatResponse,
@@ -272,6 +274,34 @@ export function LearningChat({
   const recordingMimeTypeRef = useRef('audio/webm');
   const messageIdRef = useRef(initialParagraph ? 3 : 2);
   const messageListRef = useRef<HTMLDivElement | null>(null);
+  const textToSpeechMutation = useMutation({
+    mutationFn: (userText: string) =>
+      apiClient.post<Blob>(
+        '/api/learning/speech/tts',
+        { user_text: userText },
+        { responseType: 'blob' },
+      ),
+  });
+  const speechToTextMutation = useMutation({
+    mutationFn: (audioBlob: Blob) =>
+      apiClient.post<SpeechToTextResponse>('/api/learning/speech/stt', audioBlob, {
+        headers: { 'Content-Type': 'audio/webm' },
+        params: { module_id: learningPath.module_id },
+      }),
+  });
+  const sendChatMutation = useMutation({
+    mutationFn: ({
+      learningPathStepId,
+      userText,
+    }: {
+      learningPathStepId: string;
+      userText: string;
+    }) =>
+      apiClient.post<SendLearningChatResponse>('/api/learning/chat', {
+        learning_path_step_id: learningPathStepId,
+        user_text: userText,
+      }),
+  });
 
   useEffect(() => {
     const messageList = messageListRef.current;
@@ -313,18 +343,7 @@ export function LearningChat({
     try {
       setPlayingId(message.id);
       setSpeechNotice('');
-      const response = await fetch('/api/learning/speech/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_text: message.text }),
-      });
-
-      if (!response.ok) {
-        const error = (await response.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(error?.message ?? copy.speechUnavailable);
-      }
-
-      const audioBlob = await response.blob();
+      const audioBlob = await textToSpeechMutation.mutateAsync(message.text);
       const audioUrl = URL.createObjectURL(audioBlob);
       const audio = new Audio(audioUrl);
       audioRef.current = audio;
@@ -397,18 +416,9 @@ export function LearningChat({
   }
 
   async function transcribeAudio(audioBlob: Blob) {
-    const response = await fetch(
-      `/api/learning/speech/stt?${new URLSearchParams({ module_id: learningPath.module_id })}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'audio/webm' },
-        body: audioBlob,
-      },
-    );
+    const payload = await speechToTextMutation.mutateAsync(audioBlob);
 
-    const payload = (await response.json().catch(() => null)) as SpeechToTextResponse | null;
-
-    if (!response.ok || !payload?.success || !payload.data?.text?.trim()) {
+    if (!payload.success || !payload.data?.text?.trim()) {
       throw new Error(payload?.message ?? copy.voiceNotCaptured);
     }
 
@@ -498,18 +508,12 @@ export function LearningChat({
         throw new Error(copy.sendError);
       }
 
-      const response = await fetch('/api/learning/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          learning_path_step_id: learningPathStepId,
-          user_text: trimmedAnswer,
-        }),
+      const payload = await sendChatMutation.mutateAsync({
+        learningPathStepId,
+        userText: trimmedAnswer,
       });
 
-      const payload = (await response.json().catch(() => null)) as SendLearningChatResponse | null;
-
-      if (!response.ok || !payload?.success || !payload.data?.reply) {
+      if (!payload.success || !payload.data?.reply) {
         throw new Error(payload?.message ?? copy.sendError);
       }
 

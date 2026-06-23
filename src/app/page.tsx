@@ -1,11 +1,7 @@
-import type { Metadata } from 'next';
+'use client';
+
 import Image from 'next/image';
 import { LoginForm } from '@/features/auth/components/login-form';
-
-export const metadata: Metadata = {
-  title: 'Masuk - Kaifa',
-  description: 'Masuk ke Kaifa dan mulai perjalanan belajar Anda.',
-};
 
 export default function HomePage() {
   return (
