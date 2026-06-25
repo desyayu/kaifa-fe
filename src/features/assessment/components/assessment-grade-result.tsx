@@ -266,7 +266,7 @@ export function AssessmentGradeResult({
 
   const level = readString(result, ['level']);
   const cefrLevel = readString(result, ['cefr_level']);
-  const heroLevel = cefrLevel ?? level;
+  const heroLevel = level ?? cefrLevel;
   const assessmentTitle = readString(result, ['title']);
   const levelLabel = readString(result, ['level_label', 'label']);
   const score = readNumber(result, ['score']);
@@ -299,8 +299,7 @@ export function AssessmentGradeResult({
     [result],
   );
   const hasScore = typeof score === 'number';
-  const hasLevelDetail = Boolean(level || cefrLevel);
-  const hasHeroResult = Boolean(heroLevel || levelLabel || hasScore || hasLevelDetail);
+  const hasHeroResult = Boolean(heroLevel || levelLabel || hasScore);
   const normalizedProgress =
     typeof progress === 'number' ? Math.min(Math.max(progress, 0), 100) : undefined;
 
@@ -356,7 +355,7 @@ export function AssessmentGradeResult({
                 <div className="absolute inset-9 grid place-items-center rounded-full border-[7px] border-[#fff0bc] bg-[radial-gradient(circle_at_35%_25%,#876ad0,#5c3d9b_72%)] text-center text-white shadow-[inset_0_-9px_0_rgba(46,27,89,0.3),0_7px_0_#a56818]">
                   <div>
                     <span className="block text-[10px] font-black tracking-[0.2em] text-[#eee7ff] uppercase">
-                      {cefrLevel ? copy.cefrLevelLabel : copy.levelLabel}
+                      {copy.levelLabel}
                     </span>
                     {heroLevel && (
                       <span className="mt-1 block text-6xl leading-none font-black sm:text-7xl">
@@ -382,31 +381,6 @@ export function AssessmentGradeResult({
                 </span>
                 <span className="text-3xl font-black text-[#2f6a43]">{score}</span>
                 <span className="text-sm font-bold text-[#8b765a]">/ 100</span>
-              </div>
-            )}
-
-            {hasLevelDetail && (
-              <div className="mt-3 grid w-full max-w-sm grid-cols-2 gap-2 rounded-2xl bg-white/70 p-3 ring-1 ring-[#dfcda9]">
-                {level && (
-                  <div className="flex min-w-0 flex-col items-center justify-center rounded-xl bg-[#f4ead6] px-3 py-2 text-center">
-                    <span className="text-[10px] leading-4 font-black tracking-wider text-[#8b765a] uppercase">
-                      {copy.levelLabel}
-                    </span>
-                    <span className="mt-1 text-sm leading-5 font-black break-words text-[#49321d]">
-                      {level}
-                    </span>
-                  </div>
-                )}
-                {cefrLevel && (
-                  <div className="flex min-w-0 flex-col items-center justify-center rounded-xl bg-[#eef5ec] px-3 py-2 text-center">
-                    <span className="text-[10px] leading-4 font-black tracking-wider text-[#2f6a43] uppercase">
-                      {copy.cefrLevelLabel}
-                    </span>
-                    <span className="mt-1 text-sm leading-5 font-black break-words text-[#2f6a43]">
-                      {cefrLevel}
-                    </span>
-                  </div>
-                )}
               </div>
             )}
           </div>
