@@ -24,7 +24,21 @@ describe('LoginForm', () => {
   it('renders email and password fields', () => {
     render(<LoginForm />);
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/masukkan password/i)).toBeInTheDocument();
+  });
+
+  it('toggles password visibility', async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+
+    const passwordInput = screen.getByPlaceholderText(/masukkan password/i);
+    expect(passwordInput).toHaveAttribute('type', 'password');
+
+    await user.click(screen.getByRole('button', { name: /show password/i }));
+    expect(passwordInput).toHaveAttribute('type', 'text');
+
+    await user.click(screen.getByRole('button', { name: /hide password/i }));
+    expect(passwordInput).toHaveAttribute('type', 'password');
   });
 
   it('renders submit button', () => {
@@ -43,7 +57,7 @@ describe('LoginForm', () => {
   it('allows short password values', async () => {
     render(<LoginForm />);
     await userEvent.type(screen.getByLabelText(/email/i), 'test@example.com');
-    await userEvent.type(screen.getByLabelText(/password/i), '123');
+    await userEvent.type(screen.getByPlaceholderText(/masukkan password/i), '123');
     await userEvent.click(screen.getByRole('button', { name: /masuk/i }));
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith(
@@ -56,7 +70,7 @@ describe('LoginForm', () => {
   it('calls login with correct credentials on valid submit', async () => {
     render(<LoginForm />);
     await userEvent.type(screen.getByLabelText(/email/i), 'demo@kaifa.id');
-    await userEvent.type(screen.getByLabelText(/password/i), 'password123');
+    await userEvent.type(screen.getByPlaceholderText(/masukkan password/i), 'password123');
     await userEvent.click(screen.getByRole('button', { name: /masuk/i }));
     await waitFor(() => {
       // react-hook-form calls the handler with (data, event)
