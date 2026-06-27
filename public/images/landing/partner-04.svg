@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="96" viewBox="0 0 320 96" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Arabic Lab placeholder logo</title>
+  <desc id="desc">Sample fictional partner logo for KAIFA landing page, transparent background.</desc>
+  <g>
+    
+        <rect x="30" y="29" width="54" height="42" rx="13" fill="#274029"/>
+        <text x="57" y="59" text-anchor="middle" font-size="25" font-family="Arial, sans-serif" font-weight="700" fill="#F2AE2E">ع</text>
+        
+    <text x="105" y="43" font-family="Inter, Arial, sans-serif" font-size="25" font-weight="800" fill="#274029">Arabic</text>
+    <text x="105" y="68" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#624F8C">Lab</text>
+    <path d="M104 76 H268" stroke="#F2AE2E" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

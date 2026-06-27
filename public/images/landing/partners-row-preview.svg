@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="120" viewBox="0 0 980 120" fill="none">
+  <rect width="980" height="120" rx="24" fill="#FAF7F2"/>
+  <text x="32" y="34" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#6B7280">Dipercaya oleh</text>
+  <g transform="translate(32,32)">
+    <image href="partner-01.svg" x="0" y="24" width="160" height="48"/><image href="partner-02.svg" x="190" y="24" width="160" height="48"/><image href="partner-03.svg" x="380" y="24" width="160" height="48"/><image href="partner-04.svg" x="570" y="24" width="160" height="48"/><image href="partner-05.svg" x="760" y="24" width="160" height="48"/>
+  </g>
+</svg>

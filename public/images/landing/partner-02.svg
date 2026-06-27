@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="96" viewBox="0 0 320 96" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Madrasah Cerdas placeholder logo</title>
+  <desc id="desc">Sample fictional partner logo for KAIFA landing page, transparent background.</desc>
+  <g>
+    
+        <path d="M32 64 H82 V50 Q57 26 32 50 Z" fill="#274029"/>
+        <path d="M57 27 V19" stroke="#F2AE2E" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="57" cy="17" r="4" fill="#F2AE2E"/>
+        <rect x="26" y="64" width="62" height="10" rx="4" fill="#624F8C"/>
+        
+    <text x="105" y="43" font-family="Inter, Arial, sans-serif" font-size="25" font-weight="800" fill="#274029">Madrasah</text>
+    <text x="105" y="68" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#624F8C">Cerdas</text>
+    <path d="M104 76 H268" stroke="#F2AE2E" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="96" viewBox="0 0 320 96" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Edu Muslim placeholder logo</title>
+  <desc id="desc">Sample fictional partner logo for KAIFA landing page, transparent background.</desc>
+  <g>
+    
+        <circle cx="57" cy="50" r="28" fill="#274029"/>
+        <path d="M57 31 L63 46 L79 46 L66 56 L71 72 L57 62 L43 72 L48 56 L35 46 L51 46 Z" fill="#F2AE2E"/>
+        
+    <text x="105" y="43" font-family="Inter, Arial, sans-serif" font-size="25" font-weight="800" fill="#274029">Edu</text>
+    <text x="105" y="68" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#624F8C">Muslim</text>
+    <path d="M104 76 H268" stroke="#F2AE2E" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

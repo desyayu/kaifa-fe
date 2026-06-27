@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="96" viewBox="0 0 320 96" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">English Club placeholder logo</title>
+  <desc id="desc">Sample fictional partner logo for KAIFA landing page, transparent background.</desc>
+  <g>
+    
+    <rect x="29" y="32" width="58" height="40" rx="18" fill="#624F8C"/>
+    <circle cx="46" cy="52" r="4" fill="#FFFFFF"/>
+    <circle cx="58" cy="52" r="4" fill="#FFFFFF"/>
+    <circle cx="70" cy="52" r="4" fill="#FFFFFF"/>
+    <path d="M44 71 L38 84 L57 72" fill="#624F8C"/>
+    
+    <text x="105" y="43" font-family="Inter, Arial, sans-serif" font-size="25" font-weight="800" fill="#274029">English</text>
+    <text x="105" y="68" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#624F8C">Club</text>
+    <path d="M104 76 H268" stroke="#F2AE2E" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>
